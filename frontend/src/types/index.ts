@@ -96,6 +96,7 @@ export interface PortfolioPosition {
   // Lot vendu : renseignés à la vente
   sell_price?: number
   sell_date?: string
+  sell_fees?: number     // frais de vente, dans la devise de l'action
   sell_fx_eur?: number   // euros pour 1 unité de devise au moment de la vente
 }
 

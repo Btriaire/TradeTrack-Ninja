@@ -4,6 +4,8 @@
  * puis calcule la plus/moins-value réalisée avant confirmation.
  */
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { getFxEur } from '../services/api'
 import { Check, X, Banknote, TrendingUp, TrendingDown } from 'lucide-react'
 import { fmtMoney } from '../utils/money'
 import type { PortfolioPosition } from '../types'
@@ -17,6 +19,8 @@ export interface SellResult {
   soldQty:       number
   sellPrice:     number
   date:          string
+  fxEur:         number
+  sellFees:      number
   realizedPnl:   number
   remainingQty:  number
   remainingFees: number
@@ -26,12 +30,13 @@ interface Props {
   pos:       PortfolioPosition
   livePrice: number | null
   currency?: string
-  fxEur?:    number | null   // null = taux inconnu, vente bloquée
+  fxEur?:    number | null   // taux du jour ; null = inconnu, vente bloquée
+  currencyCode?: string       // sert à retrouver le taux d'une vente passée
   onConfirm: (result: SellResult) => void
   onCancel:  () => void
 }
 
-export function SellPositionForm({ pos, livePrice, currency = '€', fxEur = 1, onConfirm, onCancel }: Props) {
+export function SellPositionForm({ pos, livePrice, currency = '€', fxEur: fxToday = 1, currencyCode = 'EUR', onConfirm, onCancel }: Props) {
   const money = (v: number, dec = 2) => fmtMoney(v, dec, currency)
   const [qtyMode,    setQtyMode]    = useState<'all' | 'partial'>('all')
   const [qtyInput,   setQtyInput]   = useState(String(pos.quantity))
@@ -40,6 +45,17 @@ export function SellPositionForm({ pos, livePrice, currency = '€', fxEur = 1, 
 
   const today = new Date().toLocaleDateString('sv-SE')
   const [date, setDate] = useState(today)
+  const [sellFeesInput, setSellFeesInput] = useState('')
+  const sellFees = Math.max(parseFloat(sellFeesInput) || 0, 0)
+
+  const pastFx = currencyCode !== 'EUR' && !!date && date < today
+  const { data: fxPast, isFetching: fxLoading } = useQuery({
+    queryKey:  ['fx', currencyCode, date],
+    queryFn:   () => getFxEur(currencyCode, date),
+    enabled:   pastFx,
+    staleTime: Infinity,
+  })
+  const fxEur = pastFx ? fxPast : fxToday
 
   const fees = pos.fees ?? 0
 
@@ -52,7 +68,7 @@ export function SellPositionForm({ pos, livePrice, currency = '€', fxEur = 1, 
 
   const proceeds         = sellPrice * soldQty
   const proportionalCost = pos.buy_price * soldQty + fees * (pos.quantity > 0 ? soldQty / pos.quantity : 0)
-  const realizedPnl      = proceeds - proportionalCost
+  const realizedPnl      = proceeds - proportionalCost - sellFees
   const realizedPct      = proportionalCost > 0 ? (realizedPnl / proportionalCost) * 100 : 0
   const up                = realizedPnl >= 0
   const remainingQty      = pos.quantity - soldQty
@@ -62,12 +78,14 @@ export function SellPositionForm({ pos, livePrice, currency = '€', fxEur = 1, 
   const valid = soldQty > 0 && soldQty <= pos.quantity && sellPrice > 0 && !!fxEur && !!date && date >= pos.buy_date && date <= today
 
   function handleConfirm() {
-    if (!valid) return
+    if (!valid || !fxEur) return
     onConfirm({
       full:          isFull,
       soldQty,
       sellPrice,
       date,
+      fxEur,
+      sellFees,
       realizedPnl,
       remainingQty:  isFull ? 0 : remainingQty,
       remainingFees,
@@ -137,7 +155,8 @@ export function SellPositionForm({ pos, livePrice, currency = '€', fxEur = 1, 
         )}
       </div>
 
-      <label className="block">
+      <div className="grid grid-cols-2 gap-3">
+      <label className="block min-w-0">
         <span className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Date de vente</span>
         <input
           type="date" min={pos.buy_date} max={today} value={date}
@@ -146,8 +165,18 @@ export function SellPositionForm({ pos, livePrice, currency = '€', fxEur = 1, 
             border border-dark-600 focus:border-amber-500 font-mono"
         />
       </label>
+      <label className="block min-w-0">
+        <span className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Frais de vente ({currency})</span>
+        <input
+          type="number" min="0" step="0.01" value={sellFeesInput} placeholder="0.00"
+          onChange={e => setSellFeesInput(e.target.value)}
+          className="w-full bg-dark-700 text-white text-sm rounded-lg px-3 py-2 outline-none
+            border border-dark-600 focus:border-amber-500 font-mono"
+        />
+      </label>
+      </div>
       {!fxEur && (
-        <div className="text-xs text-amber-400">Taux de change indisponible, réessayez dans un instant.</div>
+        <div className="text-xs text-amber-400">{fxLoading ? 'Recherche du taux de change…' : 'Taux de change indisponible, réessayez dans un instant.'}</div>
       )}
 
       {/* Aperçu vente */}

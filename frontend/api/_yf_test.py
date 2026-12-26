@@ -12,4 +12,7 @@ _yf.yf_history = lambda s,r: [{"close":100.0}]*60
 assert _yf.yf_indicators("X")["rsi"] == 50 and _yf.yf_indicators("X")["signal"] == "NEUTRE"
 _yf.yf_history = lambda s,r: [{"close":100.0+i**1.5} for i in range(60)]
 assert _yf.yf_indicators("X")["rsi"] == 100 and _yf.yf_indicators("X")["signal"] == "NEUTRE"  # surachat
+_yf.yf_chart = lambda s,*a: {"chart":{"result":[{"meta":{"gmtoffset":0},"timestamp":[0,D,4*D],"indicators":{"quote":[{"close":[0.8,0.9,1.0]}]}}]}}
+assert _yf.yf_fx_eur_on("USD","1970-01-03") == 0.9 and _yf.yf_fx_eur_on("USD","1970-01-05") == 1.0  # week-end : dernier cours connu
+assert _yf.yf_fx_eur_on("USD","1969-12-31") is None and _yf.yf_fx_eur_on("EUR","1970-01-03") == 1.0
 print("yf ok")

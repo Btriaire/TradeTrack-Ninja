@@ -12,6 +12,7 @@ export interface Sale {
   price: number
   date: string
   fxEur: number
+  fees: number
 }
 
 const write = async (message: string, action: () => Promise<void>) => {
@@ -92,6 +93,7 @@ export function usePortfolio(user: User | null) {
       sell_price: sale.price,
       sell_date: sale.date,
       sell_fx_eur: sale.fxEur,
+      sell_fees: sale.fees,
     }
 
     if (lot.quantity - sale.quantity <= 0.0001) {
@@ -134,6 +136,7 @@ export function usePortfolio(user: User | null) {
         sell_price: deleteField(),
         sell_date: deleteField(),
         sell_fx_eur: deleteField(),
+        sell_fees: deleteField(),
       })
     })
   }

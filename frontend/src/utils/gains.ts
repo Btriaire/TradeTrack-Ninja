@@ -83,7 +83,8 @@ export function saleGain(position: PortfolioPosition): number {
   return (
     ((position.sell_price ?? 0) * position.quantity -
       position.buy_price * position.quantity -
-      (position.fees ?? 0)) *
+      (position.fees ?? 0) -
+      (position.sell_fees ?? 0)) *
     (position.sell_fx_eur ?? 1)
   )
 }

@@ -24,10 +24,11 @@ function fmtPct(v: number) {
 
 // ── Ligne d'un lot ─────────────────────────────────────────────────────────────
 function LotRow({
-  pos, livePrice, cur, fxEur, onRemove, onUpdate, onSell,
+  pos, livePrice, cur, fxEur, currencyCode, onRemove, onUpdate, onSell,
 }: {
   cur: string
   fxEur: number | null
+  currencyCode?: string
   onSell: (id: string, sale: Sale) => void
   pos: PortfolioPosition
   livePrice: number
@@ -134,10 +135,11 @@ function LotRow({
         <SellPositionForm
           currency={cur}
           fxEur={fxEur}
+          currencyCode={currencyCode}
           pos={pos}
           livePrice={livePrice}
           onConfirm={(result: SellResult) => {
-            onSell(pos.id, { quantity: result.soldQty, price: result.sellPrice, date: result.date, fxEur: fxEur ?? 1 })
+            onSell(pos.id, { quantity: result.soldQty, price: result.sellPrice, date: result.date, fxEur: result.fxEur, fees: result.sellFees })
             setSelling(false)
           }}
           onCancel={() => setSelling(false)}
@@ -538,6 +540,7 @@ export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpda
             <LotRow
               cur={cur}
               fxEur={fxEur}
+              currencyCode={quote?.currency}
               onSell={onSell}
               key={lot.id}
               pos={lot}

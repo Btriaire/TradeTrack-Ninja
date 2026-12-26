@@ -91,6 +91,39 @@ def yf_fx_eur(currency):
             return cached[0]
         return None
 
+def yf_fx_eur_on(currency, date):
+    import datetime as _dt
+
+    def _rate(cur, day):
+        if not cur or cur == "EUR":
+            return 1.0
+        if cur == "GBp":
+            gbp = _rate("GBP", day)
+            return None if gbp is None else gbp / 100.0
+        data = yf_chart(f"{cur}EUR=X", "1d", "5y")
+        result = data["chart"]["result"][0]
+        timestamps = result["timestamp"]
+        gmtoffset = result["meta"]["gmtoffset"]
+        closes = result["indicators"]["quote"][0]["close"]
+        epoch = _dt.datetime(1970, 1, 1)
+        best_value = None
+        best_day = None
+        for ts, close in zip(timestamps, closes):
+            if close is None:
+                continue
+            local = (epoch + _dt.timedelta(seconds=ts + gmtoffset)).strftime("%Y-%m-%d")
+            if local <= day and (best_day is None or local >= best_day):
+                best_day = local
+                best_value = close
+        return best_value
+
+    try:
+        if not currency or currency == "EUR":
+            return 1.0
+        return _rate(currency, date)
+    except Exception:
+        return None
+
 def yf_quote(symbol):
     try:
         data=yf_chart(symbol,"1d","5d")

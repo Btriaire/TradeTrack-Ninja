@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "local": "npm run build && python3 scripts/local.py"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.45.1",

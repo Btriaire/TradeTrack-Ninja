@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 import httpx
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _yf import (cors, qs_params, yf_quote, yf_history, yf_indicators,
+from _yf import (cors, qs_params, yf_quote, yf_fx_eur_on, yf_history, yf_indicators,
                  yf_batch, yf_chart, yf_targets, yf_profile, YF_HEADERS, clean)
 
 # ── Données stocks ────────────────────────────────────────────────────────────
@@ -419,6 +419,9 @@ class handler(BaseHTTPRequestHandler):
         if s0 == "quote" and len(segs) >= 2:
             q = yf_quote(segs[1])
             return self._send(q, 200 if q.get("price") else 404)
+        if s0 == "fx" and len(segs) >= 2:
+            rate = yf_fx_eur_on(segs[1], params.get("date",""))
+            return self._send({"fx_eur": rate}, 200 if rate else 404)
         if s0 == "history" and len(segs) >= 2:
             data = yf_history(segs[1], params.get("period","6mo"), params.get("interval","1d"))
             return self._send(data, 200 if data else 404)

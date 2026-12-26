@@ -227,10 +227,11 @@ function PositionRow({
         <SellPositionForm
           currency={cur}
           fxEur={fxEur}
+          currencyCode={quote?.currency}
           pos={pos}
           livePrice={hasQuote ? currentPrice : null}
           onConfirm={(result: SellResult) => {
-            onSell(pos.id, { quantity: result.soldQty, price: result.sellPrice, date: result.date, fxEur: fxEur ?? 1 })
+            onSell(pos.id, { quantity: result.soldQty, price: result.sellPrice, date: result.date, fxEur: result.fxEur, fees: result.sellFees })
             setSelling(false)
           }}
           onCancel={() => setSelling(false)}

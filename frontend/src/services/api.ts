@@ -20,6 +20,9 @@ export const getLiveQuote = (symbol: string) =>
 export const getIntraday = (symbol: string, interval = '5m') =>
   api.get(`/stocks/intraday/${symbol}`, { params: { interval } }).then(r => r.data)
 
+export const getFxEur = (currency: string, date: string): Promise<number> =>
+  api.get(`/stocks/fx/${currency}`, { params: { date } }).then(r => r.data.fx_eur)
+
 export const getHistory = (symbol: string, period = '6mo', interval = '1d'): Promise<Candle[]> =>
   api.get(`/stocks/history/${symbol}`, { params: { period, interval } }).then(r => r.data)
 

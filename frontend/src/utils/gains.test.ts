@@ -18,5 +18,6 @@ assert.deepEqual(heldGain([pos({})], quotes, {}, '2026-12-01'), { gain: 0, base:
 
 const sale = pos({ sell_price: 130, sell_date: '2026-12-05', sell_fx_eur: 0.5 })
 assert.deepEqual(realizedGain([sale], '2026-12-01'), { gain: 145, base: 505, count: 1 })
+assert.equal(realizedGain([{ ...sale, sell_fees: 20 }], '').gain, 135)
 assert.equal(realizedGain([sale], '2026-12-06').count, 0)
 console.log('gains ok')
