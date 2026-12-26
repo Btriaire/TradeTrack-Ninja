@@ -91,8 +91,12 @@ export interface PortfolioPosition {
   quantity: number
   buy_price: number
   buy_date: string
-  fees?: number      // frais de courtage (€) — optionnel, défaut 0
+  fees?: number      // frais de courtage, dans la devise de l'action — optionnel, défaut 0
   notes?: string
+  // Lot vendu : renseignés à la vente
+  sell_price?: number
+  sell_date?: string
+  sell_fx_eur?: number   // euros pour 1 unité de devise au moment de la vente
 }
 
 // ── Simulateur (Labo Trading) — 100% isolé du vrai portfolio ──────────────────

@@ -520,7 +520,7 @@ Mouvement absolu : ${sign(n(idx.change))}${fmt(n(idx.change), 2)} pts`,
         'Cours': `${n(idx.price).toLocaleString('fr-FR', { maximumFractionDigits: 0 })}`,
         'Variation': `${sign(n(idx.change_pct))}${fmt(n(idx.change_pct))}%`,
         'Points': `${sign(n(idx.change))}${fmt(n(idx.change), 2)}`,
-        'Tendance': up ? '🟢 Haussier' : '🔴 Baissier',
+        'Tendance': up ? 'Haussier' : 'Baissier',
       },
     })
   }
@@ -568,7 +568,7 @@ Valeurs en vedette : ${topList}`,
       extra: {
         'Perf 5j':      `${sign(n(sec.avg_perf_5j))}${fmt(n(sec.avg_perf_5j))}%`,
         'Score moyen':  `${fmt(n(sec.avg_score), 1)}/10`,
-        'Tendance':     n(sec.avg_perf_5j) >= 0 ? '🟢 Haussier' : '🔴 Baissier',
+        'Tendance':     n(sec.avg_perf_5j) >= 0 ? 'Haussier' : 'Baissier',
         'Nb valeurs':   safeArr(sec.top_stocks).length || '—',
       },
     })
@@ -626,7 +626,7 @@ Valeurs en vedette : ${topList}`,
                 </span>
                 {highImpact > 0 && (
                   <span className="inline-flex items-center gap-1 text-[10px] font-mono px-2 py-0.5 rounded-full border text-amber-400 border-amber-500/30 bg-amber-950/30 animate-pulse">
-                    ⚡ {highImpact} alerte{highImpact > 1 ? 's' : ''} haute{highImpact > 1 ? 's' : ''}
+                    {highImpact} alerte{highImpact > 1 ? 's' : ''} haute{highImpact > 1 ? 's' : ''}
                   </span>
                 )}
               </div>
@@ -722,7 +722,7 @@ Valeurs en vedette : ${topList}`,
           <CardHeader icon={Shield} label="Géopolitique & Marchés" extra={
             highImpact > 0 && (
               <span className="text-[9px] font-mono text-red-400 animate-pulse">
-                ⚡ {highImpact} HIGH
+                {highImpact} HIGH
               </span>
             )
           }/>

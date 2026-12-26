@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type ReactNode } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Trash2, TrendingUp, TrendingDown, PieChart, Plus,
@@ -8,9 +8,11 @@ import { getQuote } from '../services/api'
 import { isPeaEligible } from '../utils/lcl-fees'
 import { currencySymbol, fmtMoney } from '../utils/money'
 import { usePortfolioTotals } from '../hooks/usePortfolioTotals'
+import { GainsPanel } from './GainsPanel'
 import { PositionEditForm } from './PositionEditForm'
 import { SellPositionForm, type SellResult } from './SellPositionForm'
 import type { PortfolioPosition } from '../types'
+import type { Sale } from '../hooks/usePortfolio'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function fmtPct(v: number) {
@@ -18,8 +20,8 @@ function fmtPct(v: number) {
 }
 
 // ── Toast Annuler ─────────────────────────────────────────────────────────────
-function UndoToast({ symbol, label, onUndo, onDone }: {
-  symbol: string; label?: ReactNode; onUndo: () => void; onDone: () => void
+function UndoToast({ symbol, onUndo, onDone }: {
+  symbol: string; onUndo: () => void; onDone: () => void
 }) {
   const [pct, setPct] = useState(100)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -40,7 +42,7 @@ function UndoToast({ symbol, label, onUndo, onDone }: {
     <div className="relative flex items-center gap-3 bg-dark-600 border border-dark-500 rounded-xl px-4 py-3 shadow-xl overflow-hidden">
       <Trash2 size={14} className="text-red-400 shrink-0" />
       <span className="text-xs font-mono text-slate-300 flex-1">
-        {label ?? <><span className="font-bold text-white">{symbol}</span> retiré du portfolio</>}
+        <span className="font-bold text-white">{symbol}</span> retiré du portfolio
       </span>
       <button
         onClick={() => { clearInterval(timerRef.current!); onUndo() }}
@@ -59,10 +61,11 @@ function UndoToast({ symbol, label, onUndo, onDone }: {
 
 // ── Ligne position ─────────────────────────────────────────────────────────────
 function PositionRow({
-  pos, onRemove, onUpdate, onSelect,
+  pos, onRemove, onUpdate, onSell, onSelect,
 }: {
   pos: PortfolioPosition
-  onRemove: (id: string, label?: ReactNode) => void
+  onRemove: (id: string) => void
+  onSell:   (id: string, sale: Sale) => void
   onUpdate: (id: string, patch: Partial<PortfolioPosition>) => void
   onSelect: (symbol: string) => void
 }) {
@@ -77,6 +80,7 @@ function PositionRow({
   })
 
   const cur   = currencySymbol(quote?.currency)
+  const fxEur = quote?.currency === 'EUR' ? 1 : quote?.fx_eur ?? null
   const money = (v: number, dec = 0) => fmtMoney(v, dec, cur)
 
   const currentPrice  = quote?.price ?? pos.buy_price
@@ -222,25 +226,11 @@ function PositionRow({
       {selling && (
         <SellPositionForm
           currency={cur}
+          fxEur={fxEur}
           pos={pos}
           livePrice={hasQuote ? currentPrice : null}
           onConfirm={(result: SellResult) => {
-            if (result.full) {
-              onRemove(
-                pos.id,
-                <>
-                  <span className="font-bold text-white">{pos.symbol}</span> vendu à {result.sellPrice.toFixed(2)} {cur}
-                  <span className={result.realizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}>
-                    {' '}· {result.realizedPnl >= 0 ? '+' : '−'}{money(Math.abs(result.realizedPnl), 2)} réalisé
-                  </span>
-                </>,
-              )
-            } else {
-              onUpdate(pos.id, {
-                quantity: result.remainingQty,
-                fees: result.remainingFees,
-              })
-            }
+            onSell(pos.id, { quantity: result.soldQty, price: result.sellPrice, date: result.date, fxEur: fxEur ?? 1 })
             setSelling(false)
           }}
           onCancel={() => setSelling(false)}
@@ -325,16 +315,19 @@ function Row({ label, value, subValue, className = 'text-slate-400' }: {
 // ── Composant principal ───────────────────────────────────────────────────────
 interface Props {
   positions:    PortfolioPosition[]
+  sales:        PortfolioPosition[]
   onRemove:     (id: string) => void
+  onSell:       (id: string, sale: Sale) => void
+  onCancelSale: (id: string) => void
   onUpdate:     (id: string, patch: Partial<PortfolioPosition>) => void
   onSelect:     (symbol: string) => void
   onOpenSearch: () => void
   user:         any
 }
 
-export function Portfolio({ positions, onRemove, onUpdate, onSelect, onOpenSearch, user }: Props) {
+export function Portfolio({ positions, sales, onRemove, onUpdate, onSell, onCancelSale, onSelect, onOpenSearch, user }: Props) {
   const [collapsed, setCollapsed] = useState(false)
-  const [pending,   setPending]   = useState<{ id: string; symbol: string; label?: ReactNode } | null>(null)
+  const [pending,   setPending]   = useState<{ id: string; symbol: string } | null>(null)
 
   const visiblePositions = positions.filter(p => p.id !== pending?.id)
 
@@ -343,15 +336,17 @@ export function Portfolio({ positions, onRemove, onUpdate, onSelect, onOpenSearc
   } = usePortfolioTotals(visiblePositions)
   const globalUp = totalPnl >= 0
 
-  function handleRemove(id: string, label?: ReactNode) {
+  function handleRemove(id: string) {
     const pos = positions.find(p => p.id === id)
     if (!pos) return
-    setPending({ id, symbol: pos.symbol, label })
+    setPending({ id, symbol: pos.symbol })
   }
   function confirmRemove() { if (pending) { onRemove(pending.id); setPending(null) } }
   function cancelRemove()  { setPending(null) }
 
   return (
+    <div className="space-y-3">
+    <GainsPanel positions={visiblePositions} sales={sales} onCancelSale={onCancelSale} />
     <div className="bg-dark-800 rounded-xl overflow-hidden border border-dark-600/50 relative">
 
       {/* ── Header ──────────────────────────────────────────────────────────── */}
@@ -439,7 +434,7 @@ export function Portfolio({ positions, onRemove, onUpdate, onSelect, onOpenSearc
           ) : (
             <div>
               {visiblePositions.map(pos => (
-                <PositionRow key={pos.id} pos={pos} onRemove={handleRemove} onUpdate={onUpdate} onSelect={onSelect} />
+                <PositionRow key={pos.id} pos={pos} onRemove={handleRemove} onUpdate={onUpdate} onSell={onSell} onSelect={onSelect} />
               ))}
             </div>
           )}
@@ -449,9 +444,10 @@ export function Portfolio({ positions, onRemove, onUpdate, onSelect, onOpenSearc
       {/* ── Toast Annuler ─────────────────────────────────────────────────── */}
       {pending && (
         <div className="px-4 pb-3 pt-2">
-          <UndoToast symbol={pending.symbol} label={pending.label} onUndo={cancelRemove} onDone={confirmRemove} />
+          <UndoToast symbol={pending.symbol} onUndo={cancelRemove} onDone={confirmRemove} />
         </div>
       )}
+    </div>
     </div>
   )
 }

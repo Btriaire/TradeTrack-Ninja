@@ -79,31 +79,31 @@ SOURCES_GENERAL = {
     "Capital.fr":("https://www.capital.fr/feed","France","🇫🇷"),
     "La Tribune":("https://www.latribune.fr/rss.html","France","🇫🇷"),
     "Les Echos":("https://www.lesechos.fr/arc/outboundfeeds/rss/?outputType=xml","France","🇫🇷"),
-    "L'AGEFI":("https://www.agefi.fr/rss/all.xml","Finance","💹"),
-    "Forbes FR":("https://www.forbes.fr/feed/","Finance","💹"),
-    "Challenges":("https://www.challenges.fr/rss.xml","Finance","💹"),
-    "Investopedia":("https://www.investopedia.com/feeds/rss.aspx","Finance","💹"),
-    "The Street":("https://www.thestreet.com/.rss/full/","Finance","💹"),
-    "Barron's":("https://www.barrons.com/real-time/feed/rss","Finance","💹"),
-    "CNBC":("https://www.cnbc.com/id/100003114/device/rss/rss.html","International","🌍"),
-    "Reuters Business":("https://feeds.reuters.com/reuters/businessNews","International","🌍"),
-    "Guardian Business":("https://www.theguardian.com/uk/business/rss","International","🌍"),
-    "France 24 Éco":("https://www.france24.com/fr/rss?uri=/fr/economie","Géopolitique","🌐"),
-    "RFI":("https://www.rfi.fr/fr/rss.xml","Géopolitique","🌐"),
-    "Deutsche Welle":("https://rss.dw.com/rdf/rss-en-business","Géopolitique","🌐"),
-    "The Diplomat":("https://thediplomat.com/feed/","Géopolitique","🌐"),
-    "Politico EU":("https://www.politico.eu/rss/","Géopolitique","🌐"),
-    "EurActiv":("https://www.euractiv.com/feed/","Géopolitique","🌐"),
-    "CFR Global":("https://www.cfr.org/rss/global.xml","Géopolitique","🌐"),
-    "Le Monde Diplo":("https://www.monde-diplomatique.fr/rss.xml","Géopolitique","🌐"),
-    "Al Jazeera Eco":("https://www.aljazeera.com/xml/rss/all.xml","Géopolitique","🌐"),
-    "Yahoo Finance":("https://finance.yahoo.com/rss/topstories","Marchés","📊"),
-    "MarketWatch":("https://feeds.content.dowjones.io/public/rss/mw_topstories","Marchés","📊"),
+    "L'AGEFI":("https://www.agefi.fr/rss/all.xml","Finance",""),
+    "Forbes FR":("https://www.forbes.fr/feed/","Finance",""),
+    "Challenges":("https://www.challenges.fr/rss.xml","Finance",""),
+    "Investopedia":("https://www.investopedia.com/feeds/rss.aspx","Finance",""),
+    "The Street":("https://www.thestreet.com/.rss/full/","Finance",""),
+    "Barron's":("https://www.barrons.com/real-time/feed/rss","Finance",""),
+    "CNBC":("https://www.cnbc.com/id/100003114/device/rss/rss.html","International",""),
+    "Reuters Business":("https://feeds.reuters.com/reuters/businessNews","International",""),
+    "Guardian Business":("https://www.theguardian.com/uk/business/rss","International",""),
+    "France 24 Éco":("https://www.france24.com/fr/rss?uri=/fr/economie","Géopolitique",""),
+    "RFI":("https://www.rfi.fr/fr/rss.xml","Géopolitique",""),
+    "Deutsche Welle":("https://rss.dw.com/rdf/rss-en-business","Géopolitique",""),
+    "The Diplomat":("https://thediplomat.com/feed/","Géopolitique",""),
+    "Politico EU":("https://www.politico.eu/rss/","Géopolitique",""),
+    "EurActiv":("https://www.euractiv.com/feed/","Géopolitique",""),
+    "CFR Global":("https://www.cfr.org/rss/global.xml","Géopolitique",""),
+    "Le Monde Diplo":("https://www.monde-diplomatique.fr/rss.xml","Géopolitique",""),
+    "Al Jazeera Eco":("https://www.aljazeera.com/xml/rss/all.xml","Géopolitique",""),
+    "Yahoo Finance":("https://finance.yahoo.com/rss/topstories","Marchés",""),
+    "MarketWatch":("https://feeds.content.dowjones.io/public/rss/mw_topstories","Marchés",""),
 }
 RSS_HEADERS = {"User-Agent":"Mozilla/5.0 Chrome/120.0.0.0 Safari/537.36",
     "Accept":"application/rss+xml,*/*","Accept-Language":"fr-FR,fr;q=0.9"}
 
-def fetch_rss(name, url, cat="Général", flag="🌍"):
+def fetch_rss(name, url, cat="Général", flag=""):
     try:
         import feedparser
         r = httpx.get(url, headers=RSS_HEADERS, timeout=5, follow_redirects=True)
@@ -176,7 +176,7 @@ SIGNAL_UNIVERSE = {
 
 def _signal_card(sym):
     """Calcule une carte de signal (scoring technique) pour un symbole."""
-    name, index, country = SIGNAL_UNIVERSE.get(sym, (sym, "", "🌍"))
+    name, index, country = SIGNAL_UNIVERSE.get(sym, (sym, "", ""))
     q = yf_quote(sym)
     price = q.get("price")
     if not price:
@@ -237,7 +237,7 @@ def compute_daily_signals():
 
 def _sector_stock(sym):
     """Calcule une ligne du Market Scan (score technique + classification pépite)."""
-    name, index, country, sector = SECTOR_UNIVERSE.get(sym, (sym, "", "🌍", "Autre"))
+    name, index, country, sector = SECTOR_UNIVERSE.get(sym, (sym, "", "", "Autre"))
     q = yf_quote(sym)
     price = q.get("price")
     if not price:

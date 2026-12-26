@@ -11,11 +11,11 @@ interface Props {
 }
 
 const CHART_TYPES: { id: ChartType; label: string }[] = [
-  { id: 'candles', label: '🕯 Chandeliers' },
-  { id: 'heikin',  label: '🕯 Heikin-Ashi' },
-  { id: 'bars',    label: '📊 Barres OHLC'  },
-  { id: 'line',    label: '📈 Ligne'        },
-  { id: 'area',    label: '🏔 Aire'         },
+  { id: 'candles', label: 'Chandeliers' },
+  { id: 'heikin',  label: 'Heikin-Ashi' },
+  { id: 'bars',    label: 'Barres OHLC'  },
+  { id: 'line',    label: 'Ligne'        },
+  { id: 'area',    label: 'Aire'         },
 ]
 
 /** Calcule les bougies Heikin-Ashi à partir des bougies normales */

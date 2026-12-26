@@ -90,7 +90,7 @@ const GLOBAL_VIEWS: { id: GlobalView; label: string; short: string; icon: any; d
   { id: 'signals',   label: 'Signaux du Jour',  short: 'Signaux',   icon: Zap,        desc: 'Great Catch / Stay Away' },
   { id: 'news',      label: 'Actualités',       short: 'News',      icon: Rss,        desc: '15 sources FR + Monde' },
   { id: 'portfolio', label: 'Mon Portfolio',    short: 'Portfolio', icon: PieChart,   desc: 'Positions & P&L' },
-  { id: 'simulator', label: 'Labo Trading',     short: 'Labo',      icon: FlaskConical, desc: 'Portefeuille fictif 🧪' },
+  { id: 'simulator', label: 'Labo Trading',     short: 'Labo',      icon: FlaskConical, desc: 'Portefeuille fictif ' },
 ]
 
 // ── Lookup secteur/indice par symbole ─────────────────────────────────────────
@@ -150,7 +150,7 @@ export default function App() {
   const queryClient = useQueryClient()
   const { user }                                         = useAuth()
   const { items: watchlistItems, addItem, removeItem }   = useWatchlist(user)
-  const { positions, addPosition, removePosition, updatePosition } = usePortfolio(user)
+  const { positions, sales, addPosition, removePosition, updatePosition, sellPosition, cancelSale } = usePortfolio(user)
   const { isMobile, mode, setLayout }                    = useLayout()
 
   const { data: quote } = useQuery({
@@ -440,8 +440,11 @@ export default function App() {
             <>
               <Portfolio
                 positions={positions}
+                sales={sales}
+                onCancelSale={cancelSale}
                 onRemove={removePosition}
                 onUpdate={updatePosition}
+                onSell={sellPosition}
                 onSelect={handleSelectSymbol}
                 onOpenSearch={() => setSearchOpen(true)}
                 user={user}
@@ -564,6 +567,7 @@ export default function App() {
                   onRemove={removePosition}
                   onAdd={addPosition}
                   onUpdate={updatePosition}
+                  onSell={sellPosition}
                   user={user}
                 />
               )}
@@ -576,7 +580,7 @@ export default function App() {
 
       {/* ── Footer ──────────────────────────────────────────────────────── */}
       <footer className={`border-t border-dark-700 px-4 py-2 text-xs text-slate-700 ${isMobile ? 'text-center' : 'flex justify-between'}`}>
-        <span>⚠️ Usage informatif — pas un conseil en investissement.</span>
+        <span>Usage informatif — pas un conseil en investissement.</span>
         {!isMobile && <span>Frais simulés selon grille LCL Bourse 2024</span>}
       </footer>
 

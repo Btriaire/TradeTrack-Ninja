@@ -257,7 +257,7 @@ export function AIPanel({ symbol, articles, indicators, candles = [] }: Props) {
           )}
           {config.deep_analysis && (
             <span className="text-xs bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full">
-              🔬 Approfondie
+              Approfondie
             </span>
           )}
         </div>

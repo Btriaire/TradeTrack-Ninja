@@ -16,6 +16,7 @@ export interface SellResult {
   full:          boolean
   soldQty:       number
   sellPrice:     number
+  date:          string
   realizedPnl:   number
   remainingQty:  number
   remainingFees: number
@@ -25,16 +26,20 @@ interface Props {
   pos:       PortfolioPosition
   livePrice: number | null
   currency?: string
+  fxEur?:    number | null   // null = taux inconnu, vente bloquée
   onConfirm: (result: SellResult) => void
   onCancel:  () => void
 }
 
-export function SellPositionForm({ pos, livePrice, currency = '€', onConfirm, onCancel }: Props) {
+export function SellPositionForm({ pos, livePrice, currency = '€', fxEur = 1, onConfirm, onCancel }: Props) {
   const money = (v: number, dec = 2) => fmtMoney(v, dec, currency)
   const [qtyMode,    setQtyMode]    = useState<'all' | 'partial'>('all')
   const [qtyInput,   setQtyInput]   = useState(String(pos.quantity))
   const [priceMode,  setPriceMode]  = useState<'current' | 'custom'>('current')
   const [priceInput, setPriceInput] = useState((livePrice ?? pos.buy_price).toFixed(2))
+
+  const today = new Date().toLocaleDateString('sv-SE')
+  const [date, setDate] = useState(today)
 
   const fees = pos.fees ?? 0
 
@@ -54,7 +59,7 @@ export function SellPositionForm({ pos, livePrice, currency = '€', onConfirm, 
   const isFull             = remainingQty <= 0.0001
   const remainingFees      = isFull ? 0 : fees * (pos.quantity > 0 ? remainingQty / pos.quantity : 0)
 
-  const valid = soldQty > 0 && soldQty <= pos.quantity && sellPrice > 0
+  const valid = soldQty > 0 && soldQty <= pos.quantity && sellPrice > 0 && !!fxEur && !!date && date >= pos.buy_date && date <= today
 
   function handleConfirm() {
     if (!valid) return
@@ -62,6 +67,7 @@ export function SellPositionForm({ pos, livePrice, currency = '€', onConfirm, 
       full:          isFull,
       soldQty,
       sellPrice,
+      date,
       realizedPnl,
       remainingQty:  isFull ? 0 : remainingQty,
       remainingFees,
@@ -130,6 +136,19 @@ export function SellPositionForm({ pos, livePrice, currency = '€', onConfirm, 
           />
         )}
       </div>
+
+      <label className="block">
+        <span className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Date de vente</span>
+        <input
+          type="date" min={pos.buy_date} max={today} value={date}
+          onChange={e => setDate(e.target.value)}
+          className="w-full bg-dark-700 text-white text-sm rounded-lg px-3 py-2 outline-none
+            border border-dark-600 focus:border-amber-500 font-mono"
+        />
+      </label>
+      {!fxEur && (
+        <div className="text-xs text-amber-400">Taux de change indisponible, réessayez dans un instant.</div>
+      )}
 
       {/* Aperçu vente */}
       <div className={`rounded-lg border px-3 py-2 ${up ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-red-500/10 border-red-500/25'}`}>

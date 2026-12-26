@@ -391,7 +391,7 @@ export function MagnifyPanel({ symbol }: { symbol: string }) {
             <span>Dernière MAJ : {new Date(dataUpdatedAt).toLocaleTimeString('fr-FR')}</span>
           )}
         </div>
-        <span className="text-slate-800">⚡ Mode Laser</span>
+        <span className="text-slate-800">Mode Laser</span>
       </div>
 
     </div>

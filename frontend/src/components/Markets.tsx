@@ -25,7 +25,7 @@ const PERF_FILTERS: { id: PerfFilter; label: string; color: string }[] = [
   { id: 'all',    label: 'Tout',       color: '' },
   { id: 'up',     label: '▲ Hausse',   color: 'text-green-400' },
   { id: 'down',   label: '▼ Baisse',   color: 'text-red-400'   },
-  { id: 'strong', label: '⚡ > +2%',   color: 'text-yellow-400'},
+  { id: 'strong', label: '> +2%',   color: 'text-yellow-400'},
   { id: 'dip',    label: '◎ Dip -2%',  color: 'text-blue-400'  },
 ]
 
@@ -624,7 +624,7 @@ export function Markets({ onSelectSymbol }: { onSelectSymbol: (s: string) => voi
       {!isLoading && viewMode === 'market' && (
         <div className="space-y-2">
           {marketGroups.map(([idx, stocks]) => (
-            <GroupSection key={idx} title={idx} icon={INDEX_FLAG[idx] ?? '🌍'} stocks={stocks} onSelect={onSelectSymbol} defaultOpen/>
+            <GroupSection key={idx} title={idx} icon={INDEX_FLAG[idx] ?? ''} stocks={stocks} onSelect={onSelectSymbol} defaultOpen/>
           ))}
         </div>
       )}

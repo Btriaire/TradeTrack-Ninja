@@ -198,7 +198,7 @@ export function Watchlist({ selected, onSelect, items, onAdd, onRemove, position
           </div>
           {addError && (
             <p className="text-[10px] text-amber-400/80 font-mono mt-1 px-1 animate-fade-in">
-              ⚠ {addError}
+              {addError}
             </p>
           )}
         </div>

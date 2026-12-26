@@ -61,7 +61,7 @@ function ScoreArc({ score }: { score: number }) {
 function PickCard({ pick, rank, onSelect }: { pick: Pick; rank: number; onSelect: (s: string) => void }) {
   const isUp = pick.potential_pct >= 0
   const rankColors = ['from-amber-500/20 border-amber-500/40', 'from-slate-400/10 border-slate-500/30', 'from-orange-600/10 border-orange-600/30']
-  const rankIcons  = ['🥇', '🥈', '🥉']
+  const rankIcons  = ['1', '2', '3']
 
   return (
     <div className={`relative rounded-xl border bg-gradient-to-br ${rankColors[rank]} to-dark-800/50 p-4 overflow-hidden`}>

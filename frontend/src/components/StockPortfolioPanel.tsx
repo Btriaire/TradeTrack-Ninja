@@ -15,6 +15,7 @@ import { currencySymbol, fmtMoney } from '../utils/money'
 import { PositionEditForm } from './PositionEditForm'
 import { SellPositionForm, type SellResult } from './SellPositionForm'
 import type { PortfolioPosition } from '../types'
+import type { Sale } from '../hooks/usePortfolio'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 function fmtPct(v: number) {
@@ -23,9 +24,11 @@ function fmtPct(v: number) {
 
 // ── Ligne d'un lot ─────────────────────────────────────────────────────────────
 function LotRow({
-  pos, livePrice, cur, onRemove, onUpdate,
+  pos, livePrice, cur, fxEur, onRemove, onUpdate, onSell,
 }: {
   cur: string
+  fxEur: number | null
+  onSell: (id: string, sale: Sale) => void
   pos: PortfolioPosition
   livePrice: number
   onRemove: (id: string) => void
@@ -130,17 +133,11 @@ function LotRow({
       {selling && (
         <SellPositionForm
           currency={cur}
+          fxEur={fxEur}
           pos={pos}
           livePrice={livePrice}
           onConfirm={(result: SellResult) => {
-            if (result.full) {
-              onRemove(pos.id)
-            } else {
-              onUpdate(pos.id, {
-                quantity: result.remainingQty,
-                fees: result.remainingFees,
-              })
-            }
+            onSell(pos.id, { quantity: result.soldQty, price: result.sellPrice, date: result.date, fxEur: fxEur ?? 1 })
             setSelling(false)
           }}
           onCancel={() => setSelling(false)}
@@ -402,12 +399,13 @@ interface Props {
   symbol:      string
   positions:   PortfolioPosition[]
   onRemove:    (id: string) => void
+  onSell:      (id: string, sale: Sale) => void
   onAdd:       (pos: Omit<PortfolioPosition, 'id'>) => void
   onUpdate:    (id: string, patch: Partial<PortfolioPosition>) => void
   user:        any
 }
 
-export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpdate, user }: Props) {
+export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpdate, onSell, user }: Props) {
   const [showAddForm, setShowAddForm] = useState(false)
 
   const { data: quote } = useQuery({
@@ -417,6 +415,7 @@ export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpda
   })
 
   const cur         = currencySymbol(quote?.currency)
+  const fxEur       = quote?.currency === 'EUR' ? 1 : quote?.fx_eur ?? null
   const money = (v: number, dec = 0) => fmtMoney(v, dec, cur)
   const livePrice   = quote?.price ?? null
   const lots        = positions.filter(p => p.symbol === symbol)
@@ -538,6 +537,8 @@ export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpda
           {lots.map(lot => (
             <LotRow
               cur={cur}
+              fxEur={fxEur}
+              onSell={onSell}
               key={lot.id}
               pos={lot}
               livePrice={livePrice ?? lot.buy_price}

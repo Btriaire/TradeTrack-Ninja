@@ -536,20 +536,20 @@ export function WelcomePage({ positions, lastSymbol, onNavigate, onOpenSearch, o
             onClick={onOpenSearch}
             className="text-xs text-slate-500 hover:text-white border border-dark-600 hover:border-slate-500 bg-dark-800 hover:bg-dark-700 px-4 py-2 rounded-full transition-all"
           >
-            🔍 Rechercher une valeur
+            Rechercher une valeur
             <span className="ml-2 text-slate-700 font-mono text-[10px]">⌘K</span>
           </button>
           <button
             onClick={() => onNavigate('news')}
             className="text-xs text-slate-500 hover:text-white border border-dark-600 hover:border-slate-500 bg-dark-800 hover:bg-dark-700 px-4 py-2 rounded-full transition-all"
           >
-            📰 Actualités
+            Actualités
           </button>
           <button
             onClick={() => onNavigate('portfolio')}
             className="text-xs text-slate-500 hover:text-white border border-dark-600 hover:border-slate-500 bg-dark-800 hover:bg-dark-700 px-4 py-2 rounded-full transition-all"
           >
-            💼 Mon Portfolio
+            Mon Portfolio
           </button>
         </div>
 

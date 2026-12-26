@@ -13,7 +13,7 @@ type IndexFilter  = 'ALL' | 'CAC 40' | 'DAX' | 'NASDAQ' | 'S&P 500' | 'FTSE 100'
 type ScoreFilter  = 0 | 1 | 2 | 3
 
 const INDEX_FILTERS: { id: IndexFilter; label: string; flag: string }[] = [
-  { id: 'ALL',      label: 'Tous',    flag: '🌍' },
+  { id: 'ALL',      label: 'Tous',    flag: '' },
   { id: 'CAC 40',   label: 'CAC 40',  flag: '🇫🇷' },
   { id: 'DAX',      label: 'DAX',     flag: '🇩🇪' },
   { id: 'NASDAQ',   label: 'NASDAQ',  flag: '🇺🇸' },
@@ -383,7 +383,7 @@ export function DailySignals({ onSelectSymbol, onAddWatchlist, onAddPortfolio, w
       )}
 
       <p className="text-xs text-slate-700 text-center pb-2">
-        ⚠️ Signaux basés sur l'analyse technique uniquement — pas des conseils en investissement.
+        Signaux basés sur l'analyse technique uniquement — pas des conseils en investissement.
       </p>
     </div>
   )

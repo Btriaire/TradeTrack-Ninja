@@ -18,11 +18,11 @@ interface Article {
 const CATEGORIES = [
   { id: 'Tout',          label: 'Tout',          icon: '◈'  },
   { id: 'France',        label: 'France',        icon: '🇫🇷' },
-  { id: 'Marchés FR',   label: 'Marchés FR',    icon: '📊' },
-  { id: 'Finance',       label: 'Finance',       icon: '💹' },
-  { id: 'International', label: 'International', icon: '🌍' },
-  { id: 'Géopolitique',  label: 'Géopolitique',  icon: '🌐' },
-  { id: 'Marchés',       label: 'Marchés',       icon: '📈' },
+  { id: 'Marchés FR',   label: 'Marchés FR',    icon: '' },
+  { id: 'Finance',       label: 'Finance',       icon: '' },
+  { id: 'International', label: 'International', icon: '' },
+  { id: 'Géopolitique',  label: 'Géopolitique',  icon: '' },
+  { id: 'Marchés',       label: 'Marchés',       icon: '' },
 ]
 
 const SOURCE_COLORS: Record<string, string> = {
@@ -431,10 +431,10 @@ export function FinancialNews() {
       {!isLoading && (
         <p className="text-xs text-slate-700 text-center pb-2 leading-relaxed">
           🇫🇷 Les Echos · BFM Business · Capital · Figaro Éco · Boursorama · Zone Bourse · La Tribune
-          &nbsp;·&nbsp; 💹 L'AGEFI · Forbes FR · Challenges · Investopedia · The Street · Barron's
-          &nbsp;·&nbsp; 🌍 Reuters · CNBC · Guardian
-          &nbsp;·&nbsp; 🌐 France 24 · RFI · Deutsche Welle · The Diplomat · Politico EU · EurActiv · CFR · Le Monde Diplo · Al Jazeera
-          &nbsp;·&nbsp; 📊 Yahoo Finance · MarketWatch
+          &nbsp;·&nbsp; L'AGEFI · Forbes FR · Challenges · Investopedia · The Street · Barron's
+          &nbsp;·&nbsp; Reuters · CNBC · Guardian
+          &nbsp;·&nbsp; France 24 · RFI · Deutsche Welle · The Diplomat · Politico EU · EurActiv · CFR · Le Monde Diplo · Al Jazeera
+          &nbsp;·&nbsp; Yahoo Finance · MarketWatch
         </p>
       )}
 

@@ -63,7 +63,7 @@ function VirtualPositionRow({
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-base font-bold text-white font-mono leading-none">{pos.symbol}</span>
             <span className="text-[9px] font-bold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 px-1.5 py-0.5 rounded font-mono tracking-widest leading-none">
-              🧪 FICTIF
+              FICTIF
             </span>
             <span className="text-xs text-slate-500 truncate max-w-[120px] leading-none">{pos.name}</span>
           </div>
@@ -182,7 +182,7 @@ export function Simulator({ user, onSelectSymbol }: Props) {
       {/* Bandeau simulation permanent */}
       <div className="rounded-xl border border-cyan-500/40 bg-gradient-to-r from-cyan-500/10 via-fuchsia-500/5 to-cyan-500/10 px-4 py-2.5 flex items-center gap-2"
         style={{ boxShadow: '0 0 20px rgba(34,211,238,0.08)' }}>
-        <span className="text-cyan-400 animate-pulse">⚡</span>
+        <span className="text-cyan-400 animate-pulse">●</span>
         <span className="text-[11px] font-mono text-cyan-300 tracking-wide uppercase">
           Simulation — argent fictif, ne reflète pas votre vrai capital
         </span>

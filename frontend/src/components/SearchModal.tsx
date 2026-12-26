@@ -7,7 +7,7 @@ import { ScrollFade } from './ScrollFade'
 import type { SearchResult, WatchlistItem, PortfolioPosition } from '../types'
 
 const MARKETS = [
-  { id: 'ALL', flag: '🌍', label: 'Tous'        },
+  { id: 'ALL', flag: '', label: 'Tous'        },
   { id: 'FR',  flag: '🇫🇷', label: 'France'      },
   { id: 'US',  flag: '🇺🇸', label: 'États-Unis'  },
   { id: 'DE',  flag: '🇩🇪', label: 'Allemagne'   },

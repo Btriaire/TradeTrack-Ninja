@@ -43,7 +43,7 @@ const RANK_RING = [
   'border-fuchsia-500/30 from-fuchsia-900/10',
 ]
 const RANK_ACCENT = ['text-rose-400', 'text-pink-400', 'text-fuchsia-400']
-const RANK_LABEL  = ['🥇', '🥈', '🥉']
+const RANK_LABEL  = ['1', '2', '3']
 
 // ── Carte d'un événement géopolitique ─────────────────────────────────────
 function EventCard({ event, rank }: { event: GeoEvent; rank: number }) {

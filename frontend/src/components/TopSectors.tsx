@@ -87,7 +87,7 @@ function SectorCard({
     'from-teal-500/10    border-teal-500/30',
     'from-cyan-500/10    border-cyan-500/30',
   ]
-  const rankLabels = ['🥇', '🥈', '🥉']
+  const rankLabels = ['1', '2', '3']
   const rankAccent = ['text-emerald-400', 'text-teal-400', 'text-cyan-400']
 
   const isWeekUp = sector.avg_perf_5j >= 0
