@@ -41,6 +41,56 @@ def yf_chart(symbol, interval="1d", rng="5d", include_pre=False):
         headers=YF_HEADERS,timeout=12,follow_redirects=True)
     return r.json()
 
+_FX_CACHE = {}  # devise -> (taux, timestamp)
+
+def _prev_close(res):
+    if not res:
+        return None
+    meta = res.get("meta") or {}
+    rmt = meta.get("regularMarketTime")
+    if rmt is None:
+        return None
+    gmt = meta.get("gmtoffset") or 0
+    local_day = (rmt + gmt) // 86400
+    ts = res.get("timestamp") or []
+    closes = (res.get("indicators") or {}).get("quote", [{}])[0].get("close") or []
+    for i in range(len(ts) - 1, -1, -1):
+        if i >= len(closes):
+            continue
+        c = closes[i]
+        if c is None:
+            continue
+        if (ts[i] + gmt) // 86400 < local_day:
+            return c
+    return None
+
+def yf_fx_eur(currency):
+    if not currency or currency == "EUR":
+        return 1.0
+    if currency == "GBp":
+        gbp = yf_fx_eur("GBP")
+        if gbp is None:
+            return None
+        return gbp / 100
+    import time
+    now = time.time()
+    cached = _FX_CACHE.get(currency)
+    if cached and now - cached[1] < 3600:
+        return cached[0]
+    try:
+        data = yf_chart(f"{currency}EUR=X", "1d", "5d")
+        res = (data.get("chart") or {}).get("result") or [{}]
+        meta = res[0].get("meta") or {}
+        price = meta.get("regularMarketPrice")
+        if price is None:
+            raise ValueError("no price")
+        _FX_CACHE[currency] = (price, now)
+        return price
+    except Exception:
+        if cached:
+            return cached[0]
+        return None
+
 def yf_quote(symbol):
     try:
         data=yf_chart(symbol,"1d","5d")
@@ -48,7 +98,8 @@ def yf_quote(symbol):
         if not res: return {"symbol":symbol,"price":None}
         meta=res[0].get("meta",{})
         price=clean(meta.get("regularMarketPrice"))
-        prev=clean(meta.get("chartPreviousClose") or meta.get("previousClose"))
+        # chartPreviousClose = clôture avant toute la fenêtre de 5 jours, pas celle de la veille
+        prev=clean(_prev_close(res[0]) or meta.get("previousClose") or meta.get("chartPreviousClose"))
         vol=meta.get("regularMarketVolume")
         change=pct=None
         if price and prev and prev!=0:
@@ -57,7 +108,7 @@ def yf_quote(symbol):
         sp=[round(c,2) for c in q0.get("close",[]) if c is not None][-7:]
         return {"symbol":symbol,"price":price,"prev_close":prev,"change":change,
                 "change_pct":pct,"volume":vol,"market_cap":None,
-                "currency":meta.get("currency","EUR"),"sparkline":sp}
+                "currency":meta.get("currency","EUR"),"fx_eur":yf_fx_eur(meta.get("currency")),"sparkline":sp}
     except Exception as e:
         return {"symbol":symbol,"price":None,"error":str(e)}
 
@@ -96,23 +147,25 @@ def yf_indicators(symbol):
     for i in range(1,min(15,n)):
         d=closes[-i]-closes[-i-1]
         (gains if d>0 else losses).append(abs(d))
-    ag=sum(gains)/14 if gains else 0; al=sum(losses)/14 if losses else 0.001
-    rsi=round(100-100/(1+ag/al),2)
+    ag=sum(gains)/14 if gains else 0; al=sum(losses)/14
+    rsi=round(100*ag/(ag+al),2) if ag+al else 50.0
     # Simple MACD
     def ema(d,p):
         if len(d)<p: return d[-1] if d else 0
         k=2/(p+1); e=sum(d[:p])/p
         for x in d[p:]: e=x*k+e*(1-k)
         return e
-    macd=round(ema(closes,12)-ema(closes,26),4)
-    signal=round(macd*0.8,4)
+    macds=[ema(closes[:i],12)-ema(closes[:i],26) for i in range(min(26,n),n+1)]
+    macd=round(macds[-1],4)
+    signal=round(ema(macds,9),4)
     # BB
     if n>=20:
         m=sum(closes[-20:])/20
         std=(sum((x-m)**2 for x in closes[-20:])/20)**0.5
         bb_upper=round(m+2*std,2); bb_lower=round(m-2*std,2)
     else: bb_upper=bb_lower=None
-    sig="HAUSSIER" if rsi<40 or macd>signal else "BAISSIER" if rsi>65 or macd<signal else "NEUTRE"
+    # Le MACD donne le sens ; un RSI extrême dans ce même sens (surachat/survente) ramène à neutre
+    sig="HAUSSIER" if macd>signal and rsi<=70 else "BAISSIER" if macd<signal and rsi>=30 else "NEUTRE"
     return {"rsi":rsi,"macd":macd,"macd_signal":signal,"bb_upper":bb_upper,"bb_lower":bb_lower,
             "sma20":sma20,"sma50":sma50,"signal":sig}
 

@@ -7,6 +7,7 @@ export interface Quote {
   volume: number
   market_cap: number
   currency: string
+  fx_eur?: number | null   // euros pour 1 unité de `currency`
 }
 
 export interface Candle {

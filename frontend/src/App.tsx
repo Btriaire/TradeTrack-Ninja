@@ -44,35 +44,17 @@ import { usePortfolio }   from './hooks/usePortfolio'
 import { useLayout }      from './hooks/useLayout'
 import { getHistory, getIndicators, getQuote, getNews, getIndices, getGeoEvents, getTopSectors, getGameOfDay, pingBackend } from './services/api'
 import { Logo } from './components/Logo'
+import { usePortfolioTotals } from './hooks/usePortfolioTotals'
 import type { PortfolioPosition } from './types'
 
 // ── Portfolio header badge — résumé portfolio en haut de l'appli ────────────────
-function PortfolioHeaderBadge({ positions }: { positions: PortfolioPosition[] }) {
-  const { data: batchData = {} } = useQuery({
-    queryKey: ['header-portfolio-batch', positions.map(p => p.symbol).join(',')],
-    queryFn: async () => {
-      const syms = [...new Set(positions.map(p => p.symbol))]
-      if (syms.length === 0) return {}
-      const result = await import('./services/api').then(m => m.getBatchQuotes(syms))
-      return Object.fromEntries(
-        Object.entries(result as Record<string, any>).map(([sym, data]) => [sym, data?.price ?? 0])
-      ) as Record<string, number>
-    },
-    enabled: positions.length > 0,
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-  })
-
-  const quotes = batchData
-  const totalCost = positions.reduce((s, p) => s + p.buy_price * p.quantity + (p.fees ?? 0), 0)
-  const totalCurrent = positions.reduce((s, p) => s + (quotes[p.symbol] ?? p.buy_price) * p.quantity, 0)
-  const totalPnl = totalCurrent - totalCost
-  const totalPct = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0
+function PortfolioHeaderBadge({ positions, onOpen }: { positions: PortfolioPosition[]; onOpen: () => void }) {
+  const { pnl: totalPnl, pct: totalPct } = usePortfolioTotals(positions)
   const up = totalPnl >= 0
 
   return (
     <button
-      onClick={() => {} /* navigate to portfolio */}
+      onClick={onOpen}
       className={`flex items-center gap-1.5 text-xs font-mono px-2.5 py-1.5 rounded-lg border transition-colors ${
         up
           ? 'bg-emerald-500/10 border-emerald-500/25 text-emerald-400 hover:bg-emerald-500/20'
@@ -273,7 +255,7 @@ export default function App() {
           </button>
           {/* Portfolio summary badge */}
           {!isMobile && positions.length > 0 && (
-            <PortfolioHeaderBadge positions={positions} />
+            <PortfolioHeaderBadge positions={positions} onOpen={() => setGlobalView('portfolio')} />
           )}
           {!isMobile && (
             <div className="flex items-center gap-1.5 text-xs text-slate-500">

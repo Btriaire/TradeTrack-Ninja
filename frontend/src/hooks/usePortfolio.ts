@@ -26,10 +26,15 @@ export function usePortfolio(user: User | null) {
   const addPosition = async (pos: Omit<PortfolioPosition, 'id'>) => {
     if (!user) return
     const id = `${pos.symbol}_${Date.now()}`
-    await setDoc(doc(db, 'users', user.uid, 'portfolio', id), {
-      ...pos,
-      createdAt: Date.now(),
-    })
+    try {
+      await setDoc(doc(db, 'users', user.uid, 'portfolio', id), {
+        ...pos,
+        createdAt: Date.now(),
+      })
+    } catch (e) {
+      console.error(e)
+      window.alert(`${pos.symbol} n'a pas pu être enregistré dans le portfolio.`)
+    }
   }
 
   const removePosition = async (id: string) => {

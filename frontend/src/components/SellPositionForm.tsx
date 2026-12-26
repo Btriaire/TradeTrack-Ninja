@@ -5,11 +5,9 @@
  */
 import { useState } from 'react'
 import { Check, X, Banknote, TrendingUp, TrendingDown } from 'lucide-react'
+import { fmtMoney } from '../utils/money'
 import type { PortfolioPosition } from '../types'
 
-function fmtEur(v: number, dec = 2) {
-  return v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + ' €'
-}
 function fmtPct(v: number) {
   return (v >= 0 ? '+' : '') + v.toFixed(2) + ' %'
 }
@@ -26,11 +24,13 @@ export interface SellResult {
 interface Props {
   pos:       PortfolioPosition
   livePrice: number | null
+  currency?: string
   onConfirm: (result: SellResult) => void
   onCancel:  () => void
 }
 
-export function SellPositionForm({ pos, livePrice, onConfirm, onCancel }: Props) {
+export function SellPositionForm({ pos, livePrice, currency = '€', onConfirm, onCancel }: Props) {
+  const money = (v: number, dec = 2) => fmtMoney(v, dec, currency)
   const [qtyMode,    setQtyMode]    = useState<'all' | 'partial'>('all')
   const [qtyInput,   setQtyInput]   = useState(String(pos.quantity))
   const [priceMode,  setPriceMode]  = useState<'current' | 'custom'>('current')
@@ -117,7 +117,7 @@ export function SellPositionForm({ pos, livePrice, onConfirm, onCancel }: Props)
                   : 'bg-dark-600 text-slate-500 border border-dark-500'
               }`}
             >
-              {m === 'current' ? `Cours actuel${livePrice ? ` (${livePrice.toFixed(2)} €)` : ''}` : 'Prix différent'}
+              {m === 'current' ? `Cours actuel${livePrice ? ` (${livePrice.toFixed(2)} ${currency})` : ''}` : 'Prix différent'}
             </button>
           ))}
         </div>
@@ -135,7 +135,7 @@ export function SellPositionForm({ pos, livePrice, onConfirm, onCancel }: Props)
       <div className={`rounded-lg border px-3 py-2 ${up ? 'bg-emerald-500/10 border-emerald-500/25' : 'bg-red-500/10 border-red-500/25'}`}>
         <div className="flex items-center justify-between text-[11px] font-mono text-slate-500 mb-1">
           <span>Montant vente</span>
-          <span className="text-white font-semibold">{fmtEur(proceeds)}</span>
+          <span className="text-white font-semibold">{money(proceeds)}</span>
         </div>
         <div className="flex items-center justify-between">
           <span className="text-[10px] uppercase tracking-wider text-slate-500 flex items-center gap-1">
@@ -143,7 +143,7 @@ export function SellPositionForm({ pos, livePrice, onConfirm, onCancel }: Props)
             Plus/moins-value réalisée
           </span>
           <span className={`text-sm font-mono font-bold tabular-nums ${up ? 'text-emerald-400' : 'text-red-400'}`}>
-            {up ? '+' : '−'}{fmtEur(Math.abs(realizedPnl))}
+            {up ? '+' : '−'}{money(Math.abs(realizedPnl))}
             <span className="text-[10px] ml-1 opacity-70">{fmtPct(realizedPct)}</span>
           </span>
         </div>

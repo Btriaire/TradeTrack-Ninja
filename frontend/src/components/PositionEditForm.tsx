@@ -6,11 +6,9 @@
 import { useState, useMemo } from 'react'
 import { Check, X, Zap, TrendingUp, TrendingDown } from 'lucide-react'
 import { calcLclFees } from '../utils/lcl-fees'
+import { fmtMoney } from '../utils/money'
 import type { PortfolioPosition } from '../types'
 
-function fmtEur(v: number, dec = 2) {
-  return v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + ' €'
-}
 function fmtPct(v: number) {
   return (v >= 0 ? '+' : '') + v.toFixed(2) + ' %'
 }
@@ -18,11 +16,13 @@ function fmtPct(v: number) {
 interface Props {
   pos:        PortfolioPosition
   livePrice:  number | null
+  currency?: string
   onSave:     (patch: Partial<PortfolioPosition>) => void
   onCancel:   () => void
 }
 
-export function PositionEditForm({ pos, livePrice, onSave, onCancel }: Props) {
+export function PositionEditForm({ pos, livePrice, currency = '€', onSave, onCancel }: Props) {
+  const money = (v: number, dec = 2) => fmtMoney(v, dec, currency)
   const [qty,       setQty]       = useState(String(pos.quantity))
   const [price,     setPrice]     = useState(pos.buy_price.toFixed(2))
   const [date,      setDate]      = useState(pos.buy_date)
@@ -84,7 +84,7 @@ export function PositionEditForm({ pos, livePrice, onSave, onCancel }: Props) {
           />
         </div>
         <div>
-          <label className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Prix achat (€)</label>
+          <label className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Prix achat ({currency})</label>
           <input
             type="number" min="0" step="0.01" value={price}
             onChange={e => setPrice(e.target.value)}
@@ -117,21 +117,21 @@ export function PositionEditForm({ pos, livePrice, onSave, onCancel }: Props) {
                   : 'bg-dark-600 text-slate-500 border border-dark-500'
               }`}
             >
-              {m === 'keep' ? `Garder (${oldFees.toFixed(2)} €)` : m === 'auto' ? '⚡ Auto LCL' : '✏️ Manuel'}
+              {m === 'keep' ? `Garder (${oldFees.toFixed(2)} ${currency})` : m === 'auto' ? 'Auto LCL' : 'Manuel'}
             </button>
           ))}
         </div>
         {feesMode === 'auto' && (
           <div className="flex items-center justify-between text-[11px] font-mono bg-dark-700/60 rounded-lg px-3 py-2">
             <span className="text-slate-500 flex items-center gap-1"><Zap size={10} className="text-amber-400" /> Frais LCL recalculés</span>
-            <span className="text-amber-400 font-bold">{fmtEur(lcl.total)}</span>
+            <span className="text-amber-400 font-bold">{money(lcl.total)}</span>
           </div>
         )}
         {feesMode === 'manual' && (
           <input
             type="number" min="0" step="0.01" value={feesManual}
             onChange={e => setFeesManual(e.target.value)}
-            placeholder="Frais réels (€)"
+            placeholder={`Frais réels (${currency})`}
             className="w-full bg-dark-700 text-white text-sm rounded-lg px-3 py-2 outline-none
               border border-dark-600 focus:border-amber-500 font-mono"
           />
@@ -146,7 +146,7 @@ export function PositionEditForm({ pos, livePrice, onSave, onCancel }: Props) {
             {up ? 'Plus-value' : 'Moins-value'} recalculée
           </span>
           <span className={`text-sm font-mono font-bold tabular-nums ${up ? 'text-emerald-400' : 'text-red-400'}`}>
-            {up ? '+' : '−'}{fmtEur(Math.abs(pnl))}
+            {up ? '+' : '−'}{money(Math.abs(pnl))}
             <span className="text-[10px] ml-1 opacity-70">{fmtPct(pnlPct)}</span>
           </span>
         </div>
@@ -154,7 +154,7 @@ export function PositionEditForm({ pos, livePrice, onSave, onCancel }: Props) {
           <div className="text-[10px] font-mono text-slate-500 mt-1 text-right">
             Impact correction&nbsp;
             <span className={pnlDelta >= 0 ? 'text-emerald-400' : 'text-red-400'}>
-              {pnlDelta >= 0 ? '+' : '−'}{fmtEur(Math.abs(pnlDelta))}
+              {pnlDelta >= 0 ? '+' : '−'}{money(Math.abs(pnlDelta))}
             </span>
             &nbsp;vs valeurs actuelles
           </div>

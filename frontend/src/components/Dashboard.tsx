@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { getIndices, getGeoEvents, getTopSectors, getGameOfDay, getGeneralNews } from '../services/api'
 import { Logo } from './Logo'
+import { usePortfolioTotals } from '../hooks/usePortfolioTotals'
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 interface Index  { name: string; symbol: string; price: number; change_pct: number; change: number }
@@ -501,11 +502,8 @@ function DashboardInner({
   const highImpact  = events.filter(e => e.impact === 'HIGH').length
 
   // Portfolio P&L (defensive)
-  const safePos       = safeArr<any>(positions)
-  const portfolioVal  = safePos.reduce((s, p) => s + n(p.current_price ?? p.buy_price) * n(p.quantity), 0)
-  const portfolioCost = safePos.reduce((s, p) => s + n(p.buy_price) * n(p.quantity), 0)
-  const pnl           = portfolioVal - portfolioCost
-  const pnlPct        = portfolioCost > 0 ? (pnl / portfolioCost) * 100 : 0
+  const safePos = safeArr<any>(positions)
+  const { value: portfolioVal, pnl, pct: pnlPct } = usePortfolioTotals(safePos)
 
   // ── Info popup builders ────────────────────────────────────────────────────────
   function openIndexInfo(idx: Index) {

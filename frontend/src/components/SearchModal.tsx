@@ -39,7 +39,7 @@ export function SearchModal({
   const [adding,    setAdding]    = useState<string | null>(null)
   const [qty,       setQty]       = useState('1')
   const [price,     setPrice]     = useState('')
-  const [feesAuto,  setFeesAuto]  = useState(true)
+  const [feesAuto,  setFeesAuto]  = useState(false)
   const [feesManual,setFeesManual]= useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -74,7 +74,7 @@ export function SearchModal({
     setAdding(r.symbol)
     setPrice('')
     setFeesManual('')
-    setFeesAuto(true)
+    setFeesAuto(false)
   }
 
   const confirmAddPortfolio = (r: SearchResult, feesValue: number) => {
@@ -84,7 +84,7 @@ export function SearchModal({
       quantity:  parseFloat(qty) || 1,
       buy_price: parseFloat(price) || 0,
       buy_date:  new Date().toISOString().split('T')[0],
-      fees:      feesValue > 0 ? feesValue : undefined,
+      fees:      feesValue,
     })
     setAdding(null)
   }
@@ -210,7 +210,7 @@ export function SearchModal({
                           className="w-20 bg-dark-600 text-white text-xs rounded-lg px-2 py-1.5 outline-none border border-dark-500 focus:border-accent-blue font-mono" />
                       </div>
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-[10px] text-slate-600 uppercase tracking-wider">Prix achat (€)</span>
+                        <span className="text-[10px] text-slate-600 uppercase tracking-wider">Prix achat (devise de cotation)</span>
                         <input type="number" min="0" step="0.01" value={price}
                           onChange={e => setPrice(e.target.value)} placeholder="0.00"
                           className="w-28 bg-dark-600 text-white text-xs rounded-lg px-2 py-1.5 outline-none border border-dark-500 focus:border-accent-blue font-mono" />
@@ -228,7 +228,7 @@ export function SearchModal({
                           className={`text-[9px] px-2 py-0.5 rounded font-mono transition-colors ${
                             feesAuto ? 'bg-amber-500/20 text-amber-400' : 'bg-dark-500 text-slate-500'
                           }`}>
-                          {feesAuto ? '⚡ Auto' : '✏️ Manuel'}
+                          {feesAuto ? 'Auto' : 'Manuel'}
                         </button>
                       </div>
                       {feesAuto && q2 > 0 && p2 > 0 ? (
@@ -245,7 +245,7 @@ export function SearchModal({
                       ) : (
                         <div className="px-3 py-1.5">
                           <input type="number" min="0" step="0.01" value={feesManual}
-                            onChange={e => setFeesManual(e.target.value)} placeholder="Frais réels (€)"
+                            onChange={e => setFeesManual(e.target.value)} placeholder="Frais (devise de cotation)"
                             className="w-full bg-dark-500 text-white text-xs rounded px-2 py-1 outline-none border border-dark-400 focus:border-amber-500 font-mono" />
                         </div>
                       )}
@@ -256,18 +256,18 @@ export function SearchModal({
                       <div className="flex gap-2 text-[10px] font-mono">
                         <div className="flex-1 bg-dark-600/50 rounded px-2 py-1.5">
                           <div className="text-slate-600">Coût réel</div>
-                          <div className="text-white font-bold">{totalCost2.toFixed(2)} €</div>
+                          <div className="text-white font-bold">{totalCost2.toFixed(2)}</div>
                         </div>
                         <div className="flex-1 bg-dark-600/50 rounded px-2 py-1.5">
                           <div className="text-slate-600">Seuil rentabilité</div>
-                          <div className="text-amber-400 font-bold">{bk > 0 ? bk.toFixed(2) + ' €' : '—'}</div>
+                          <div className="text-amber-400 font-bold">{bk > 0 ? bk.toFixed(2) : '—'}</div>
                         </div>
                       </div>
                     )}
 
                     <div className="flex gap-2">
-                      <button onClick={() => confirmAddPortfolio(r, feesVal)}
-                        className="flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/30 text-xs px-3 py-1.5 rounded-lg transition-colors font-semibold">
+                      <button onClick={() => confirmAddPortfolio(r, feesVal)} disabled={!q2 || !p2}
+                        className="disabled:opacity-40 disabled:cursor-not-allowed flex-1 bg-green-500/20 text-green-400 hover:bg-green-500/30 text-xs px-3 py-1.5 rounded-lg transition-colors font-semibold">
                         ✓ Confirmer
                       </button>
                       <button onClick={() => setAdding(null)}

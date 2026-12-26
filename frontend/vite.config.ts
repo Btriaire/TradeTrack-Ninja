@@ -8,7 +8,7 @@ export default defineConfig({
     proxy: {
       '/api': {
         // Les fonctions serverless de prod (Vercel) : pas besoin de lancer un backend local
-        target: 'https://trade-track-ninja.vercel.app',
+        target: process.env.API_TARGET ?? 'https://trade-track-ninja.vercel.app',
         changeOrigin: true,
       },
     },

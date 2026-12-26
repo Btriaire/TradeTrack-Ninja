@@ -6,14 +6,13 @@ import {
 } from 'lucide-react'
 import { getQuote } from '../services/api'
 import { isPeaEligible } from '../utils/lcl-fees'
+import { currencySymbol, fmtMoney } from '../utils/money'
+import { usePortfolioTotals } from '../hooks/usePortfolioTotals'
 import { PositionEditForm } from './PositionEditForm'
 import { SellPositionForm, type SellResult } from './SellPositionForm'
 import type { PortfolioPosition } from '../types'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
-function fmtEur(v: number, dec = 0) {
-  return v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + ' €'
-}
 function fmtPct(v: number) {
   return (v >= 0 ? '+' : '') + v.toFixed(2) + ' %'
 }
@@ -77,6 +76,9 @@ function PositionRow({
     refetchInterval: 30_000,
   })
 
+  const cur   = currencySymbol(quote?.currency)
+  const money = (v: number, dec = 0) => fmtMoney(v, dec, cur)
+
   const currentPrice  = quote?.price ?? pos.buy_price
   const currentValue  = currentPrice * pos.quantity
   const fees          = pos.fees ?? 0
@@ -121,13 +123,13 @@ function PositionRow({
           {/* Ligne 2 : détails position */}
           <div className="flex items-center gap-2 mt-1.5 text-[11px] font-mono flex-wrap">
             <span className={`${up ? 'text-emerald-400' : 'text-red-400'} font-semibold`}>
-              {pos.quantity} act. × <span className="text-white">{pos.buy_price.toFixed(2)} €</span>
+              {pos.quantity} act. × <span className="text-white">{pos.buy_price.toFixed(2)} {cur}</span>
             </span>
             {hasQuote && (
               <>
                 <span className="text-slate-700">·</span>
                 <span className="text-slate-500">
-                  cours <span className="text-white font-semibold">{currentPrice.toFixed(2)} €</span>
+                  cours <span className="text-white font-semibold">{currentPrice.toFixed(2)} {cur}</span>
                 </span>
               </>
             )}
@@ -136,7 +138,7 @@ function PositionRow({
                 <span className="text-slate-700">·</span>
                 <span className="text-amber-600/80 flex items-center gap-0.5">
                   <Receipt size={9} />
-                  {fees.toFixed(2)} €
+                  {fees.toFixed(2)} {cur}
                 </span>
               </>
             )}
@@ -145,9 +147,9 @@ function PositionRow({
           {/* Ligne 3 : valeur actuelle */}
           <div className="mt-1 text-[11px] text-slate-600 font-mono">
             Valeur actuelle&nbsp;
-            <span className="text-slate-400 font-semibold">{fmtEur(currentValue, 2)}</span>
+            <span className="text-slate-400 font-semibold">{money(currentValue, 2)}</span>
             <span className="ml-2 text-slate-700">·</span>
-            <span className="ml-2 text-slate-600">coût {fmtEur(costBasis, 2)}</span>
+            <span className="ml-2 text-slate-600">coût {money(costBasis, 2)}</span>
           </div>
         </div>
 
@@ -161,7 +163,7 @@ function PositionRow({
         >
           {/* Montant en grand */}
           <span className={`text-xl font-black font-mono tabular-nums leading-none ${green}`}>
-            {up ? '+' : '−'}{fmtEur(Math.abs(pnl), 0)}
+            {up ? '+' : '−'}{money(Math.abs(pnl), 0)}
           </span>
 
           {/* Label PLUS-VALUE / MOINS-VALUE */}
@@ -219,6 +221,7 @@ function PositionRow({
       {/* ── Formulaire vente ──────────────────────────────────────────────── */}
       {selling && (
         <SellPositionForm
+          currency={cur}
           pos={pos}
           livePrice={hasQuote ? currentPrice : null}
           onConfirm={(result: SellResult) => {
@@ -226,16 +229,16 @@ function PositionRow({
               onRemove(
                 pos.id,
                 <>
-                  <span className="font-bold text-white">{pos.symbol}</span> vendu à {result.sellPrice.toFixed(2)} €
+                  <span className="font-bold text-white">{pos.symbol}</span> vendu à {result.sellPrice.toFixed(2)} {cur}
                   <span className={result.realizedPnl >= 0 ? 'text-emerald-400' : 'text-red-400'}>
-                    {' '}· {result.realizedPnl >= 0 ? '+' : '−'}{fmtEur(Math.abs(result.realizedPnl), 2)} réalisé
+                    {' '}· {result.realizedPnl >= 0 ? '+' : '−'}{money(Math.abs(result.realizedPnl), 2)} réalisé
                   </span>
                 </>,
               )
             } else {
               onUpdate(pos.id, {
                 quantity: result.remainingQty,
-                fees: result.remainingFees > 0 ? result.remainingFees : undefined,
+                fees: result.remainingFees,
               })
             }
             setSelling(false)
@@ -247,6 +250,7 @@ function PositionRow({
       {/* ── Formulaire édition ────────────────────────────────────────────── */}
       {editing && !selling && (
         <PositionEditForm
+          currency={cur}
           pos={pos}
           livePrice={currentPrice}
           onSave={patch => {
@@ -265,9 +269,10 @@ function PositionRow({
             {/* Colonne 1 : par action */}
             <div>
               <div className="text-[9px] uppercase tracking-widest text-slate-600 mb-2">Par action</div>
-              <Row label="Prix achat"   value={`${pos.buy_price.toFixed(2)} €`} />
-              <Row label="Prix actuel"  value={`${currentPrice.toFixed(2)} €`} />
-              <Row label="Δ / action"   value={`${pnlPerShare >= 0 ? '+' : ''}${pnlPerShare.toFixed(2)} €`}
+              {pos.notes && <Row label="Note" value={pos.notes} />}
+              <Row label="Prix achat"   value={`${pos.buy_price.toFixed(2)} ${cur}`} />
+              <Row label="Prix actuel"  value={`${currentPrice.toFixed(2)} ${cur}`} />
+              <Row label="Δ / action"   value={`${pnlPerShare >= 0 ? '+' : ''}${pnlPerShare.toFixed(2)} ${cur}`}
                    className={`font-bold border-t border-current/20 pt-1 mt-1 ${green}`} />
             </div>
 
@@ -276,21 +281,21 @@ function PositionRow({
               <div className="text-[9px] uppercase tracking-widest text-slate-600 mb-2">
                 Total ({pos.quantity} act.)
               </div>
-              <Row label="Investi"      value={fmtEur(pos.buy_price * pos.quantity, 2)} />
-              <Row label="Valeur"       value={fmtEur(currentValue, 2)} />
-              <Row label={pnlLabel.substring(0, 4) + '.'} value={`${up ? '+' : ''}${fmtEur(pnl, 2)}`}
+              <Row label="Investi"      value={money(pos.buy_price * pos.quantity, 2)} />
+              <Row label="Valeur"       value={money(currentValue, 2)} />
+              <Row label={pnlLabel.substring(0, 4) + '.'} value={`${up ? '+' : ''}${money(pnl, 2)}`}
                    className={`font-bold border-t border-current/20 pt-1 mt-1 ${green}`} />
             </div>
 
             {/* Colonne 3 : frais + net */}
             <div>
               <div className="text-[9px] uppercase tracking-widest text-slate-600 mb-2">Frais & net</div>
-              <Row label="Frais cour."  value={fees > 0 ? `− ${fees.toFixed(2)} €` : '—'}
+              <Row label="Frais cour."  value={fees > 0 ? `− ${fees.toFixed(2)} ${cur}` : '—'}
                    className={fees > 0 ? 'text-amber-500' : 'text-slate-600'} />
-              <Row label="Coût réel"    value={fmtEur(costBasis, 2)} />
+              <Row label="Coût réel"    value={money(costBasis, 2)} />
               <Row
                 label="Net final"
-                value={`${up ? '+' : ''}${fmtEur(pnl, 2)}`}
+                value={`${up ? '+' : ''}${money(pnl, 2)}`}
                 subValue={fmtPct(pnlPct)}
                 className={`font-bold border-t border-current/20 pt-1 mt-1 ${green}`}
               />
@@ -331,35 +336,12 @@ export function Portfolio({ positions, onRemove, onUpdate, onSelect, onOpenSearc
   const [collapsed, setCollapsed] = useState(false)
   const [pending,   setPending]   = useState<{ id: string; symbol: string; label?: ReactNode } | null>(null)
 
-  // Prix actuels pour le résumé global
-  const { data: quotes } = useQuery({
-    queryKey: ['portfolio-quotes', positions.map(p => p.symbol).join(',')],
-    queryFn: async () => {
-      const results: Record<string, number> = {}
-      await Promise.all(positions.map(async p => {
-        try {
-          const q = await getQuote(p.symbol)
-          if (q.price) results[p.symbol] = q.price
-        } catch {}
-      }))
-      return results
-    },
-    enabled:         positions.length > 0,
-    refetchInterval: 60_000,
-  })
-
   const visiblePositions = positions.filter(p => p.id !== pending?.id)
 
-  // Totaux avec frais
-  const totalCostBasis = visiblePositions.reduce((s, p) => s + p.buy_price * p.quantity + (p.fees ?? 0), 0)
-  const totalCurrent   = visiblePositions.reduce((s, p) => {
-    const price = quotes?.[p.symbol] ?? p.buy_price
-    return s + price * p.quantity
-  }, 0)
-  const totalFees  = visiblePositions.reduce((s, p) => s + (p.fees ?? 0), 0)
-  const totalPnl   = totalCurrent - totalCostBasis
-  const totalPct   = totalCostBasis > 0 ? (totalPnl / totalCostBasis) * 100 : 0
-  const globalUp   = totalPnl >= 0
+  const {
+    cost: totalCostBasis, value: totalCurrent, fees: totalFees, pnl: totalPnl, pct: totalPct, missing,
+  } = usePortfolioTotals(visiblePositions)
+  const globalUp = totalPnl >= 0
 
   function handleRemove(id: string, label?: ReactNode) {
     const pos = positions.find(p => p.id === id)
@@ -406,16 +388,16 @@ export function Portfolio({ positions, onRemove, onUpdate, onSelect, onOpenSearc
           <div className="grid grid-cols-4 divide-x divide-dark-700">
             <div className="px-3 py-2.5 text-center">
               <div className="text-[9px] font-mono text-slate-600 uppercase tracking-wider mb-0.5">Coût réel</div>
-              <div className="text-sm font-mono font-bold text-white tabular-nums">{fmtEur(totalCostBasis)}</div>
+              <div className="text-sm font-mono font-bold text-white tabular-nums">{fmtMoney(totalCostBasis)}</div>
             </div>
             <div className="px-3 py-2.5 text-center">
               <div className="text-[9px] font-mono text-slate-600 uppercase tracking-wider mb-0.5">Valeur</div>
-              <div className="text-sm font-mono font-bold text-white tabular-nums">{fmtEur(totalCurrent)}</div>
+              <div className="text-sm font-mono font-bold text-white tabular-nums">{fmtMoney(totalCurrent)}</div>
             </div>
             {totalFees > 0 && (
               <div className="px-3 py-2.5 text-center">
                 <div className="text-[9px] font-mono text-slate-600 uppercase tracking-wider mb-0.5">Frais</div>
-                <div className="text-sm font-mono font-bold text-amber-500/80 tabular-nums">−{fmtEur(totalFees)}</div>
+                <div className="text-sm font-mono font-bold text-amber-500/80 tabular-nums">−{fmtMoney(totalFees)}</div>
               </div>
             )}
             <div className={`${totalFees > 0 ? '' : 'col-span-2'} px-3 py-2.5 text-center`}>
@@ -423,13 +405,19 @@ export function Portfolio({ positions, onRemove, onUpdate, onSelect, onOpenSearc
                 {globalUp ? 'Plus-value' : 'Moins-value'}
               </div>
               <div className={`text-sm font-mono font-bold tabular-nums ${globalUp ? 'text-emerald-400' : 'text-red-400'}`}>
-                {globalUp ? '+' : '−'}{fmtEur(Math.abs(totalPnl))}
+                {globalUp ? '+' : '−'}{fmtMoney(Math.abs(totalPnl))}
               </div>
               <div className={`text-[10px] font-mono tabular-nums ${globalUp ? 'text-emerald-500/70' : 'text-red-500/70'}`}>
                 {fmtPct(totalPct)}
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {missing.length > 0 && visiblePositions.length > 0 && (
+        <div className="px-4 py-1.5 border-b border-dark-700 text-[11px] font-mono text-amber-400">
+          Cours indisponible, hors total : {missing.join(', ')}
         </div>
       )}
 

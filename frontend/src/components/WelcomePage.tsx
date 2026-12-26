@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { getQuote, getBatchQuotes } from '../services/api'
+import { getQuote } from '../services/api'
+import { usePortfolioTotals } from '../hooks/usePortfolioTotals'
 import type { PortfolioPosition } from '../types'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -343,26 +344,9 @@ function PortfolioSection({ positions, onNavigate, onOpenSearch }: {
   onNavigate: (v: string) => void
   onOpenSearch: () => void
 }) {
-  const uniqueSymbols = [...new Set(positions.map(p => p.symbol))]
-
-  // Batch request → 1 appel HTTP au lieu de N
-  const { data: batchData = {} } = useQuery({
-    queryKey: ['welcome-portfolio-batch', uniqueSymbols.sort().join(',')],
-    queryFn: async () => {
-      if (uniqueSymbols.length === 0) return {}
-      const result = await getBatchQuotes(uniqueSymbols) as Record<string, { price?: number }>
-      // Normalise vers { symbol: price }
-      return Object.fromEntries(
-        Object.entries(result).map(([sym, data]) => [sym, data?.price ?? 0])
-      ) as Record<string, number>
-    },
-    enabled: positions.length > 0,
-    refetchInterval: 60_000,
-    staleTime: 30_000,
-  })
-
-  // Fallback: si batch non dispo, utilise LiveRow qui a ses propres queries
-  const quotes: Record<string, number> = batchData
+  const {
+    quotes, cost: totalCost, value: totalCurrent, pnl: totalPnl, pct: totalPct,
+  } = usePortfolioTotals(positions)
 
   if (positions.length === 0) {
     return (
@@ -382,16 +366,12 @@ function PortfolioSection({ positions, onNavigate, onOpenSearch }: {
     )
   }
 
-  const totalCost    = positions.reduce((s, p) => s + p.buy_price * p.quantity + (p.fees ?? 0), 0)
-  const totalCurrent = positions.reduce((s, p) => s + (quotes[p.symbol] ?? p.buy_price) * p.quantity, 0)
-  const totalPnl     = totalCurrent - totalCost
-  const totalPct     = totalCost > 0 ? (totalPnl / totalCost) * 100 : 0
   const up           = totalPnl >= 0
 
   // Top 4 positions by value
-  const sorted = [...positions].sort((a, b) =>
-    (quotes[b.symbol] ?? b.buy_price) * b.quantity - (quotes[a.symbol] ?? a.buy_price) * a.quantity
-  ).slice(0, 5)
+  const valueEur = (p: PortfolioPosition) =>
+    (quotes[p.symbol]?.price ?? p.buy_price) * p.quantity * (quotes[p.symbol]?.fx_eur ?? 1)
+  const sorted = [...positions].sort((a, b) => valueEur(b) - valueEur(a)).slice(0, 5)
 
   return (
     <div className={`border rounded-2xl bg-dark-800/80 overflow-hidden ${up ? 'border-emerald-500/25' : 'border-red-500/25'}`}>

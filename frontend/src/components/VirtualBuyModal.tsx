@@ -62,7 +62,7 @@ export function VirtualBuyModal({ onClose, onBuy, balance }: Props) {
       quantity: q,
       buy_price: p,
       buy_date: new Date().toISOString().split('T')[0],
-      fees: lcl && lcl.total > 0 ? lcl.total : undefined,
+      fees: lcl?.total ?? 0,
     })
     setBuying(false)
     if (ok) { setDone(true); setTimeout(onClose, 1100) }

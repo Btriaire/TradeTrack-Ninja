@@ -11,22 +11,21 @@ import {
 } from 'lucide-react'
 import { getQuote } from '../services/api'
 import { calcLclFees, calcBreakeven } from '../utils/lcl-fees'
+import { currencySymbol, fmtMoney } from '../utils/money'
 import { PositionEditForm } from './PositionEditForm'
 import { SellPositionForm, type SellResult } from './SellPositionForm'
 import type { PortfolioPosition } from '../types'
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
-function fmtEur(v: number, dec = 0) {
-  return v.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + ' €'
-}
 function fmtPct(v: number) {
   return (v >= 0 ? '+' : '') + v.toFixed(2) + ' %'
 }
 
 // ── Ligne d'un lot ─────────────────────────────────────────────────────────────
 function LotRow({
-  pos, livePrice, onRemove, onUpdate,
+  pos, livePrice, cur, onRemove, onUpdate,
 }: {
+  cur: string
   pos: PortfolioPosition
   livePrice: number
   onRemove: (id: string) => void
@@ -36,6 +35,7 @@ function LotRow({
   const [editing, setEditing] = useState(false)
   const [selling, setSelling] = useState(false)
 
+  const money = (v: number, dec = 0) => fmtMoney(v, dec, cur)
   const fees       = pos.fees ?? 0
   const costBasis  = pos.buy_price * pos.quantity + fees
   const currentVal = livePrice * pos.quantity
@@ -57,7 +57,7 @@ function LotRow({
         <div className="flex-1 px-4 py-3 min-w-0">
           <div className="flex items-baseline gap-2 text-xs font-mono">
             <span className={`${up ? 'text-emerald-400' : 'text-red-400'} font-semibold`}>
-              {pos.quantity} act. × <span className="text-white">{pos.buy_price.toFixed(2)} €</span>
+              {pos.quantity} act. × <span className="text-white">{pos.buy_price.toFixed(2)} {cur}</span>
             </span>
             <span className="text-slate-600">·</span>
             <span className="text-slate-600">{pos.buy_date}</span>
@@ -65,13 +65,13 @@ function LotRow({
               <>
                 <span className="text-slate-600">·</span>
                 <span className="text-amber-600/80 flex items-center gap-0.5 text-[10px]">
-                  <Receipt size={9} /> {fees.toFixed(2)} €
+                  <Receipt size={9} /> {fees.toFixed(2)} {cur}
                 </span>
               </>
             )}
           </div>
           <div className="text-[10px] text-slate-600 font-mono mt-0.5">
-            coût réel {fmtEur(costBasis, 2)} · valeur {fmtEur(currentVal, 2)}
+            coût réel {money(costBasis, 2)} · valeur {money(currentVal, 2)}
           </div>
         </div>
 
@@ -83,7 +83,7 @@ function LotRow({
             ${up ? 'hover:bg-emerald-500/5' : 'hover:bg-red-500/5'}`}
         >
           <span className={`text-xl font-black font-mono tabular-nums leading-none ${col}`}>
-            {up ? '+' : '−'}{fmtEur(Math.abs(pnl), 0)}
+            {up ? '+' : '−'}{money(Math.abs(pnl), 0)}
           </span>
           <span className={`text-[9px] font-bold uppercase tracking-widest mt-0.5 ${col} opacity-70`}>
             {up ? 'plus-value' : 'moins-value'}
@@ -129,6 +129,7 @@ function LotRow({
       {/* Formulaire vente */}
       {selling && (
         <SellPositionForm
+          currency={cur}
           pos={pos}
           livePrice={livePrice}
           onConfirm={(result: SellResult) => {
@@ -137,7 +138,7 @@ function LotRow({
             } else {
               onUpdate(pos.id, {
                 quantity: result.remainingQty,
-                fees: result.remainingFees > 0 ? result.remainingFees : undefined,
+                fees: result.remainingFees,
               })
             }
             setSelling(false)
@@ -149,6 +150,7 @@ function LotRow({
       {/* Formulaire édition */}
       {editing && !selling && (
         <PositionEditForm
+          currency={cur}
           pos={pos}
           livePrice={livePrice}
           onSave={patch => {
@@ -165,28 +167,29 @@ function LotRow({
           <div className="grid grid-cols-3 gap-4">
             <div>
               <div className="text-[9px] uppercase tracking-widest text-slate-600 mb-1.5">Par action</div>
-              <div className="flex justify-between"><span className="text-slate-600">Achat</span><span>{pos.buy_price.toFixed(2)} €</span></div>
-              <div className="flex justify-between"><span className="text-slate-600">Actuel</span><span className="text-white">{livePrice.toFixed(2)} €</span></div>
+              {pos.notes && <div className="flex justify-between"><span className="text-slate-600">Note</span><span>{pos.notes}</span></div>}
+              <div className="flex justify-between"><span className="text-slate-600">Achat</span><span>{pos.buy_price.toFixed(2)} {cur}</span></div>
+              <div className="flex justify-between"><span className="text-slate-600">Actuel</span><span className="text-white">{livePrice.toFixed(2)} {cur}</span></div>
               <div className={`flex justify-between font-bold border-t border-current/20 pt-1 mt-1 ${col}`}>
-                <span>Δ / action</span><span>{pnlPerShr >= 0 ? '+' : ''}{pnlPerShr.toFixed(2)} €</span>
+                <span>Δ / action</span><span>{pnlPerShr >= 0 ? '+' : ''}{pnlPerShr.toFixed(2)} {cur}</span>
               </div>
             </div>
             <div>
               <div className="text-[9px] uppercase tracking-widest text-slate-600 mb-1.5">Total ({pos.quantity} act.)</div>
-              <div className="flex justify-between"><span className="text-slate-600">Investi</span><span>{fmtEur(pos.buy_price * pos.quantity, 2)}</span></div>
-              <div className="flex justify-between"><span className="text-slate-600">Valeur</span><span className="text-white">{fmtEur(currentVal, 2)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-600">Investi</span><span>{money(pos.buy_price * pos.quantity, 2)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-600">Valeur</span><span className="text-white">{money(currentVal, 2)}</span></div>
               <div className={`flex justify-between font-bold border-t border-current/20 pt-1 mt-1 ${col}`}>
-                <span>Δ total</span><span>{up ? '+' : ''}{fmtEur(pnl, 2)}</span>
+                <span>Δ total</span><span>{up ? '+' : ''}{money(pnl, 2)}</span>
               </div>
             </div>
             <div>
               <div className="text-[9px] uppercase tracking-widest text-slate-600 mb-1.5">Frais & net</div>
               <div className="flex justify-between"><span className="text-slate-600">Frais</span>
-                <span className={fees > 0 ? 'text-amber-500' : 'text-slate-600'}>{fees > 0 ? `−${fees.toFixed(2)} €` : '—'}</span>
+                <span className={fees > 0 ? 'text-amber-500' : 'text-slate-600'}>{fees > 0 ? `−${fees.toFixed(2)} ${cur}` : '—'}</span>
               </div>
-              <div className="flex justify-between"><span className="text-slate-600">Coût réel</span><span>{fmtEur(costBasis, 2)}</span></div>
+              <div className="flex justify-between"><span className="text-slate-600">Coût réel</span><span>{money(costBasis, 2)}</span></div>
               <div className={`flex justify-between font-bold border-t border-current/20 pt-1 mt-1 ${col}`}>
-                <span>Net</span><span>{up ? '+' : ''}{fmtEur(pnl, 2)} <span className="opacity-60 font-normal">({fmtPct(pnlPct)})</span></span>
+                <span>Net</span><span>{up ? '+' : ''}{money(pnl, 2)} <span className="opacity-60 font-normal">({fmtPct(pnlPct)})</span></span>
               </div>
             </div>
           </div>
@@ -198,17 +201,22 @@ function LotRow({
 
 // ── Formulaire d'ajout avec frais LCL auto ────────────────────────────────────
 function AddForm({
-  symbol, livePrice, onAdd, onCancel,
+  symbol, livePrice, cur, onAdd, onCancel,
 }: {
+  cur: string
   symbol: string
   livePrice: number | null
   onAdd: (pos: Omit<PortfolioPosition, 'id'>) => void
   onCancel?: () => void
 }) {
+  const money = (v: number, dec = 0) => fmtMoney(v, dec, cur)
   const [qty,       setQty]       = useState('1')
   const [price,     setPrice]     = useState(livePrice ? livePrice.toFixed(2) : '')
   const [feesAuto,  setFeesAuto]  = useState(false)  // frais optionnels, désactivés par défaut
   const [feesManual, setFeesManual] = useState('')
+  const today = new Date().toISOString().split('T')[0]
+  const [date,  setDate]  = useState(today)
+  const [notes, setNotes] = useState('')
 
   const q = parseFloat(qty)        || 0
   const p = parseFloat(price)      || 0
@@ -227,8 +235,9 @@ function AddForm({
       name:      symbol,
       quantity:  q,
       buy_price: p,
-      buy_date:  new Date().toISOString().split('T')[0],
-      fees:      fees > 0 ? fees : undefined,
+      buy_date:  date || today,
+      fees,
+      notes:     notes.trim() || undefined,
     })
   }
 
@@ -246,7 +255,7 @@ function AddForm({
           />
         </div>
         <div>
-          <label className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Prix achat (€)</label>
+          <label className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Prix achat ({cur})</label>
           <input
             type="number" min="0" step="0.01" value={price}
             onChange={e => setPrice(e.target.value)}
@@ -254,6 +263,28 @@ function AddForm({
               border border-dark-600 focus:border-accent-blue font-mono"
           />
         </div>
+      </div>
+
+      {/* Date + Note */}
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block min-w-0">
+          <span className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Date d'achat</span>
+          <input
+            type="date" max={today} value={date}
+            onChange={e => setDate(e.target.value)}
+            className="w-full bg-dark-700 text-white text-sm rounded-lg px-3 py-2 outline-none
+              border border-dark-600 focus:border-accent-blue font-mono"
+          />
+        </label>
+        <label className="block min-w-0">
+          <span className="text-[10px] text-slate-500 uppercase tracking-wider block mb-1">Courtier / note</span>
+          <input
+            type="text" value={notes} placeholder="UBS, LCL…"
+            onChange={e => setNotes(e.target.value)}
+            className="w-full bg-dark-700 text-white text-sm rounded-lg px-3 py-2 outline-none
+              border border-dark-600 focus:border-accent-blue font-mono"
+          />
+        </label>
       </div>
 
       {/* Frais — toggle auto/manuel */}
@@ -272,7 +303,7 @@ function AddForm({
                 : 'bg-dark-600 text-slate-500 border border-dark-500'
             }`}
           >
-            {feesAuto ? '⚡ Auto LCL' : '✏️ Manuel'}
+            {feesAuto ? 'Auto LCL' : 'Manuel'}
           </button>
         </div>
 
@@ -281,27 +312,27 @@ function AddForm({
           <div className="px-3 py-2 space-y-1 text-[11px] font-mono">
             <div className="flex justify-between text-slate-500">
               <span>Montant ordre</span>
-              <span className="text-slate-300">{fmtEur(q * p, 2)}</span>
+              <span className="text-slate-300">{money(q * p, 2)}</span>
             </div>
             <div className="flex justify-between text-slate-500">
               <span>Courtage internet</span>
-              <span className="text-slate-300">{fmtEur(lcl.courtage, 2)}</span>
+              <span className="text-slate-300">{money(lcl.courtage, 2)}</span>
             </div>
             {lcl.ttf > 0 && (
               <div className="flex justify-between text-slate-500">
                 <span>TTF (0,30% achat FR)</span>
-                <span className="text-slate-300">{fmtEur(lcl.ttf, 2)}</span>
+                <span className="text-slate-300">{money(lcl.ttf, 2)}</span>
               </div>
             )}
             {lcl.stampDuty > 0 && (
               <div className="flex justify-between text-slate-500">
                 <span>Stamp duty UK (0,50%)</span>
-                <span className="text-slate-300">{fmtEur(lcl.stampDuty, 2)}</span>
+                <span className="text-slate-300">{money(lcl.stampDuty, 2)}</span>
               </div>
             )}
             <div className="flex justify-between font-bold border-t border-dark-600 pt-1 mt-1">
               <span className="text-amber-500">Total frais</span>
-              <span className="text-amber-400">{fmtEur(lcl.total, 2)}
+              <span className="text-amber-400">{money(lcl.total, 2)}
                 <span className="text-[9px] opacity-60 ml-1">({lcl.tauxEffectif.toFixed(2)}%)</span>
               </span>
             </div>
@@ -319,7 +350,7 @@ function AddForm({
             <input
               type="number" min="0" step="0.01" value={feesManual}
               onChange={e => setFeesManual(e.target.value)}
-              placeholder="Frais réels (€)"
+              placeholder={`Frais réels (${cur})`}
               className="w-full bg-dark-600 text-white text-sm rounded-lg px-3 py-2 outline-none
                 border border-dark-500 focus:border-amber-500 font-mono"
             />
@@ -332,12 +363,12 @@ function AddForm({
         <div className="grid grid-cols-2 gap-2">
           <div className="bg-dark-700/60 rounded-lg px-3 py-2 text-xs font-mono">
             <div className="text-[9px] text-slate-600 uppercase tracking-wider mb-0.5">Coût de revient total</div>
-            <div className="text-white font-bold text-sm">{fmtEur(totalCost, 2)}</div>
-            <div className="text-[10px] text-slate-600">{fmtEur(totalCost / q, 2)} / action</div>
+            <div className="text-white font-bold text-sm">{money(totalCost, 2)}</div>
+            <div className="text-[10px] text-slate-600">{money(totalCost / q, 2)} / action</div>
           </div>
           <div className="bg-dark-700/60 rounded-lg px-3 py-2 text-xs font-mono">
             <div className="text-[9px] text-slate-600 uppercase tracking-wider mb-0.5">Seuil de rentabilité</div>
-            <div className="text-amber-400 font-bold text-sm">{breakeven > 0 ? fmtEur(breakeven, 2) : '—'}</div>
+            <div className="text-amber-400 font-bold text-sm">{breakeven > 0 ? money(breakeven, 2) : '—'}</div>
             <div className="text-[10px] text-slate-600">prix min. de revente A/R</div>
           </div>
         </div>
@@ -385,6 +416,8 @@ export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpda
     refetchInterval: 30_000,
   })
 
+  const cur         = currencySymbol(quote?.currency)
+  const money = (v: number, dec = 0) => fmtMoney(v, dec, cur)
   const livePrice   = quote?.price ?? null
   const lots        = positions.filter(p => p.symbol === symbol)
   const inPortfolio = lots.length > 0
@@ -445,7 +478,7 @@ export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpda
           </div>
           {livePrice && (
             <div className="text-xs text-slate-500 font-mono mb-5">
-              Cours actuel : <span className="text-white font-bold text-base">{livePrice.toFixed(2)} €</span>
+              Cours actuel : <span className="text-white font-bold text-base">{livePrice.toFixed(2)} {cur}</span>
             </div>
           )}
           <button
@@ -462,9 +495,10 @@ export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpda
       {showAddForm && (
         <>
           <div className="px-4 py-2 bg-dark-700/40 border-b border-dark-700 text-xs text-slate-500 font-mono">
-            {inPortfolio ? `Nouveau lot · cours actuel ${livePrice?.toFixed(2) ?? '—'} €` : `Cours actuel : ${livePrice?.toFixed(2) ?? '—'} €`}
+            {inPortfolio ? `Nouveau lot · cours actuel ${livePrice?.toFixed(2) ?? '—'} ${cur}` : `Cours actuel : ${livePrice?.toFixed(2) ?? '—'} ${cur}`}
           </div>
           <AddForm
+            cur={cur}
             symbol={symbol}
             livePrice={livePrice}
             onAdd={pos => { onAdd(pos); setShowAddForm(false) }}
@@ -482,18 +516,18 @@ export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpda
               ${globalUp ? 'bg-emerald-950/20' : 'bg-red-950/20'}`}>
               <div className="px-4 py-2.5 text-center">
                 <div className="text-[9px] font-mono text-slate-600 uppercase tracking-wider mb-0.5">Coût total</div>
-                <div className="text-sm font-mono font-bold text-white tabular-nums">{fmtEur(totalCost)}</div>
+                <div className="text-sm font-mono font-bold text-white tabular-nums">{money(totalCost)}</div>
               </div>
               <div className="px-4 py-2.5 text-center">
                 <div className="text-[9px] font-mono text-slate-600 uppercase tracking-wider mb-0.5">Valeur actuelle</div>
-                <div className="text-sm font-mono font-bold text-white tabular-nums">{fmtEur(totalCurrent)}</div>
+                <div className="text-sm font-mono font-bold text-white tabular-nums">{money(totalCurrent)}</div>
               </div>
               <div className="px-4 py-2.5 text-center">
                 <div className={`text-[9px] font-mono uppercase tracking-wider mb-0.5 ${globalUp ? 'text-emerald-600' : 'text-red-600'}`}>
                   {globalUp ? 'Plus-value totale' : 'Moins-value totale'}
                 </div>
                 <div className={`text-sm font-mono font-bold tabular-nums ${globalUp ? 'text-emerald-400' : 'text-red-400'}`}>
-                  {globalUp ? '+' : '−'}{fmtEur(Math.abs(totalPnl))}
+                  {globalUp ? '+' : '−'}{money(Math.abs(totalPnl))}
                   <span className="text-[10px] ml-1 opacity-60">{fmtPct(totalPct)}</span>
                 </div>
               </div>
@@ -503,6 +537,7 @@ export function StockPortfolioPanel({ symbol, positions, onRemove, onAdd, onUpda
           {/* Liste des lots */}
           {lots.map(lot => (
             <LotRow
+              cur={cur}
               key={lot.id}
               pos={lot}
               livePrice={livePrice ?? lot.buy_price}

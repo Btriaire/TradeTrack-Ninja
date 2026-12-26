@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { TrendingUp, TrendingDown, RefreshCw, Wifi, Briefcase } from 'lucide-react'
 import { useRealtime, type MarketState } from '../hooks/useRealtime'
 import { isPeaEligible } from '../utils/lcl-fees'
+import { currencySymbol } from '../utils/money'
 import type { PortfolioPosition } from '../types'
 
 interface Props {
@@ -35,8 +36,9 @@ function MarketBadge({ state, isPolling }: { state: MarketState; isPolling: bool
 
 // ── Badge P&L portfolio ────────────────────────────────────────────────────
 function PortfolioPnlBadge({
-  positions, symbol, livePrice,
+  positions, symbol, livePrice, cur,
 }: {
+  cur: string
   positions: PortfolioPosition[]; symbol: string; livePrice: number | null | undefined
 }) {
   // Agréger toutes les lignes pour ce symbole
@@ -51,7 +53,7 @@ function PortfolioPnlBadge({
   const up            = pnl >= 0
 
   const fmtEur = (v: number) =>
-    Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' €'
+    Math.abs(v).toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: 0 }) + ' ' + cur
   const fmtPct = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(2) + ' %'
 
   return (
@@ -71,7 +73,7 @@ function PortfolioPnlBadge({
           En portefeuille · {totalQty} action{totalQty > 1 ? 's' : ''}
         </span>
         <span className={`text-[10px] font-mono text-slate-500 mt-0.5`}>
-          coût {totalCost.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €
+          coût {totalCost.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} {cur}
         </span>
       </div>
 
@@ -98,7 +100,7 @@ function PortfolioPnlBadge({
       <div className="ml-auto flex flex-col items-end leading-none text-right">
         <span className="text-[9px] text-slate-600 uppercase tracking-wider mb-1">Valeur actuelle</span>
         <span className="text-sm font-mono font-bold text-white tabular-nums">
-          {currentValue.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} €
+          {currentValue.toLocaleString('fr-FR', { maximumFractionDigits: 0 })} {cur}
         </span>
       </div>
     </div>
@@ -232,7 +234,7 @@ export function QuoteHeader({ symbol, isMobile = false, positions = [] }: Props)
 
       {/* ── Bloc P&L portfolio — affiché si la valeur est en portefeuille ── */}
       {inPortfolio && (
-        <PortfolioPnlBadge
+        <PortfolioPnlBadge cur={currencySymbol(live?.currency)}
           positions={positions}
           symbol={symbol}
           livePrice={live?.price}
